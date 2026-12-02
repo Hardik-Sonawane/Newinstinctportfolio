@@ -1,16 +1,20 @@
 import dynamic from "next/dynamic";
 import Hero from "@/components/Hero";
+import About from "@/components/About";
 
 const NeuralCore = dynamic(() => import("@/components/NeuralCore"));
 
 export default function Home() {
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-[#05070f]">
-      <div className="absolute inset-0">
+    <main className="relative w-full bg-[#05070f]">
+      <div className="fixed inset-0 z-0">
         <NeuralCore />
       </div>
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,#05070f_100%)]" />
-      <Hero />
+      <div className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,#05070f_100%)]" />
+      <div className="relative z-10">
+        <Hero />
+        <About />
+      </div>
     </main>
   );
 }
