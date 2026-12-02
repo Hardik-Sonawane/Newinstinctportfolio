@@ -268,7 +268,7 @@ export default function Projects() {
                 }}
               >
                 <div>
-                  <span className="font-mono text-[10px] tracking-[0.3em]" style={{ color: p.color }}>
+                  <span className="font-mono text-[11px] tracking-[0.3em]" style={{ color: p.color }}>
                     NODE {String(i + 1).padStart(2, "0")}
                   </span>
                   <h3 className="mt-2 text-lg font-bold leading-tight text-white sm:text-xl">{p.title}</h3>
@@ -278,7 +278,7 @@ export default function Projects() {
                   {p.stack.slice(0, 3).map((x) => (
                     <span
                       key={x}
-                      className="rounded-full border px-2 py-0.5 font-mono text-[9px]"
+                      className="rounded-full border px-2 py-0.5 font-mono text-[11px]"
                       style={{ borderColor: `${p.color}55`, color: p.color }}
                     >
                       {x}
@@ -296,7 +296,7 @@ export default function Projects() {
           className="mx-auto mt-4 max-w-3xl rounded-2xl border bg-white/[0.03] p-6 backdrop-blur-md"
           style={{ borderColor: `${pod.color}55`, boxShadow: `0 0 40px ${pod.color}22`, animation: "podIn 450ms ease-out" }}
         >
-          <p className="font-mono text-[10px] uppercase tracking-[0.3em]" style={{ color: pod.color }}>
+          <p className="font-mono text-[11px] uppercase tracking-[0.3em]" style={{ color: pod.color }}>
             {pod.tag}
           </p>
           <h3 className="mt-1 text-xl font-bold text-white sm:text-2xl">{pod.title}</h3>
@@ -312,7 +312,7 @@ export default function Projects() {
             {pod.stack.map((x) => (
               <span
                 key={x}
-                className="rounded-full border px-2.5 py-0.5 font-mono text-[10px]"
+                className="rounded-full border px-2.5 py-0.5 font-mono text-[11px]"
                 style={{ borderColor: `${pod.color}55`, color: pod.color, background: `${pod.color}0d` }}
               >
                 {x}
@@ -321,16 +321,20 @@ export default function Projects() {
           </div>
         </div>
 
-        <div className="mt-5 flex justify-center gap-2" role="tablist" aria-label="Projects">
+        <div className="mt-3 flex justify-center gap-0" role="tablist" aria-label="Projects">
           {PODS.map((p, i) => (
             <button
               key={p.title}
               onClick={() => goTo(i)}
               aria-label={p.title}
               aria-selected={i === active}
-              className="h-2.5 rounded-full transition-all"
-              style={{ width: i === active ? 28 : 10, background: i === active ? p.color : "rgba(255,255,255,0.25)" }}
-            />
+              className="flex h-11 items-center justify-center px-1.5"
+            >
+              <span
+                className="block h-2.5 rounded-full transition-all"
+                style={{ width: i === active ? 28 : 10, background: i === active ? p.color : "rgba(255,255,255,0.25)" }}
+              />
+            </button>
           ))}
         </div>
       </div>
