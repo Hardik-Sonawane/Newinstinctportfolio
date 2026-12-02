@@ -1,4 +1,5 @@
 import dynamic from "next/dynamic";
+import Hero from "@/components/Hero";
 
 const NeuralCore = dynamic(() => import("@/components/NeuralCore"));
 
@@ -8,10 +9,8 @@ export default function Home() {
       <div className="absolute inset-0">
         <NeuralCore />
       </div>
-      <div className="pointer-events-none absolute inset-x-0 bottom-12 text-center text-cyan-200">
-        <h1 className="text-4xl font-bold tracking-widest">THE NEURAL VERSE</h1>
-        <p className="mt-2 text-sm opacity-70">Step 1: project setup. More coming soon.</p>
-      </div>
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,#05070f_100%)]" />
+      <Hero />
     </main>
   );
 }
