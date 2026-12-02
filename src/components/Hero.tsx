@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Name3D from "./Name3D";
+import { Avatar } from "./PhotoFrame";
 
 const ROLES = ["AI/ML Engineer", "Deep Learning Engineer", "Computer Vision Engineer"];
 
@@ -43,7 +44,8 @@ export default function Hero() {
   const role = useTyping(ROLES, reduced);
 
   return (
-    <section className="pointer-events-none relative flex h-screen w-full flex-col items-center justify-center px-6 text-center">
+    <section className="pointer-events-none relative flex min-h-screen w-full flex-col items-center justify-center px-6 pb-16 pt-20 text-center">
+      <Avatar />
       <p className="font-mono text-xs uppercase tracking-[0.4em] text-cyan-300/80 sm:text-sm">
         Welcome to the Neural Verse
       </p>
@@ -72,6 +74,13 @@ export default function Hero() {
           className="rounded-full border border-violet-400/60 bg-white/5 px-7 py-3 text-sm font-semibold text-violet-200 backdrop-blur transition hover:scale-105 hover:border-violet-300 hover:bg-violet-500/20"
         >
           Contact me
+        </a>
+        <a
+          href="/2-Hardik_Sonawane_Resume.pdf"
+          download="Hardik_Sonawane_Resume.pdf"
+          className="rounded-full border border-cyan-300/60 bg-cyan-400/10 px-7 py-3 text-sm font-semibold text-cyan-200 backdrop-blur transition hover:scale-105 hover:bg-cyan-400/25"
+        >
+          ↓ Download resume
         </a>
       </div>
 
