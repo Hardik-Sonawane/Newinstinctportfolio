@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
+import Tilt3D from "./Tilt3D";
 
 type Pod = {
   title: string;
@@ -80,34 +81,17 @@ const PODS: Pod[] = [
 ];
 
 function ProjectPod({ pod }: { pod: Pod }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
   const [hover, setHover] = useState(false);
 
-  const onMove = (e: React.MouseEvent) => {
-    const el = ref.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width - 0.5;
-    const py = (e.clientY - r.top) / r.height - 0.5;
-    setTilt({ rx: -py * 10, ry: px * 10 });
-  };
-
   return (
-    <div style={{ perspective: "1000px" }}>
+    <Tilt3D max={9} scale={1.02} glare={0.16} innerClassName="rounded-2xl">
       <div
-        ref={ref}
-        onMouseMove={onMove}
         onMouseEnter={() => setHover(true)}
-        onMouseLeave={() => {
-          setHover(false);
-          setTilt({ rx: 0, ry: 0 });
-        }}
+        onMouseLeave={() => setHover(false)}
         className="group relative h-full overflow-hidden rounded-2xl border bg-white/[0.03] p-6 backdrop-blur-md"
         style={{
           borderColor: hover ? `${pod.color}66` : "rgba(255,255,255,0.08)",
-          transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) ${hover ? "scale(1.02)" : "scale(1)"}`,
-          transition: "transform 150ms ease-out, border-color 300ms, box-shadow 300ms",
+          transition: "border-color 300ms, box-shadow 300ms",
           boxShadow: hover ? `0 0 45px ${pod.color}33` : "none",
           transformStyle: "preserve-3d",
         }}
@@ -118,11 +102,16 @@ function ProjectPod({ pod }: { pod: Pod }) {
         />
         <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(255,255,255,0.02)_0px,rgba(255,255,255,0.02)_1px,transparent_1px,transparent_4px)]" />
 
-        <div className="relative" style={{ transform: "translateZ(30px)" }}>
-          <p className="font-mono text-[10px] uppercase tracking-[0.3em]" style={{ color: pod.color }}>
+        <div className="relative" style={{ transform: "translateZ(34px)", transformStyle: "preserve-3d" }}>
+          <p
+            className="font-mono text-[10px] uppercase tracking-[0.3em]"
+            style={{ color: pod.color, transform: "translateZ(26px)", textShadow: `0 0 14px ${pod.color}88` }}
+          >
             {pod.tag}
           </p>
-          <h3 className="mt-2 text-xl font-bold text-white sm:text-2xl">{pod.title}</h3>
+          <h3 className="mt-2 text-xl font-bold text-white sm:text-2xl" style={{ transform: "translateZ(18px)" }}>
+            {pod.title}
+          </h3>
 
           <ul className="mt-4 space-y-1.5 text-sm text-slate-300">
             {pod.bullets.map((b) => (
@@ -133,7 +122,7 @@ function ProjectPod({ pod }: { pod: Pod }) {
             ))}
           </ul>
 
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2" style={{ transform: "translateZ(12px)" }}>
             {pod.stack.map((s) => (
               <span
                 key={s}
@@ -150,7 +139,7 @@ function ProjectPod({ pod }: { pod: Pod }) {
           </div>
         </div>
       </div>
-    </div>
+    </Tilt3D>
   );
 }
 
