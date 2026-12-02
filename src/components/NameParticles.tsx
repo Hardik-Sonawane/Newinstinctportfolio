@@ -1,22 +1,25 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useLowPower } from "./hooks";
 
 type P = { x: number; y: number; z: number; tx: number; ty: number; tz: number; vx: number; vy: number; hue: number };
 
 export default function NameParticles({ text = "Hardik Sonawane" }: { text?: string }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const low = useLowPower();
 
   useEffect(() => {
     const wrap = wrapRef.current!;
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext("2d")!;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0;
     let particles: P[] = [];
     let w = 0;
     let h = 0;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, low ? 1 : 2);
     const mouse = { x: -9999, y: -9999, nx: 0, ny: 0 };
     let rotX = 0;
     let rotY = 0;
@@ -47,7 +50,7 @@ export default function NameParticles({ text = "Hardik Sonawane" }: { text?: str
       o.textBaseline = "middle";
       lines.forEach((l, i) => o.fillText(l.toUpperCase(), w / 2, fontSize * 0.65 + i * lineH));
       const data = o.getImageData(0, 0, w, h).data;
-      const gap = mobile ? 3 : 4;
+      const gap = low ? (mobile ? 5 : 6) : mobile ? 3 : 4;
       const next: P[] = [];
       for (let y = 0; y < h; y += gap) {
         for (let x = 0; x < w; x += gap) {
@@ -55,8 +58,8 @@ export default function NameParticles({ text = "Hardik Sonawane" }: { text?: str
             const z = (Math.random() - 0.5) * 36;
             const old = particles[next.length];
             next.push({
-              x: old ? old.x : x - w / 2 + (Math.random() - 0.5) * 700,
-              y: old ? old.y : y - h / 2 + (Math.random() - 0.5) * 500,
+              x: old ? old.x : reduced ? x - w / 2 : x - w / 2 + (Math.random() - 0.5) * 700,
+              y: old ? old.y : reduced ? y - h / 2 : y - h / 2 + (Math.random() - 0.5) * 500,
               z: old ? old.z : z,
               tx: x - w / 2,
               ty: y - h / 2,
@@ -80,21 +83,20 @@ export default function NameParticles({ text = "Hardik Sonawane" }: { text?: str
     }
 
     let last = 0;
-    function frame(t: number) {
+    function draw(t: number) {
       const dt = Math.min((t - last) / 1000 || 0.016, 0.6);
       last = t;
       const ease = 1 - Math.exp(-7 * dt);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       ctx.globalCompositeOperation = "lighter";
-      const idle = Math.sin(t / 2500) * 0.12;
+      const idle = reduced ? 0 : Math.sin(t / 2500) * 0.12;
       rotY += (mouse.nx * 0.28 + idle - rotY) * ease * 0.5;
       rotX += (-mouse.ny * 0.16 - rotX) * ease * 0.5;
       const cy = Math.cos(rotY), sy = Math.sin(rotY), cx = Math.cos(rotX), sx = Math.sin(rotX);
       const persp = 700;
       const cxm = w / 2, cym = h / 2;
       for (const p of particles) {
-        // ease toward target; the mouse pushes dots away from the cursor
         let gx = p.tx, gy = p.ty;
         const dx = p.tx - mouse.x, dy = p.ty - mouse.y;
         const d2 = dx * dx + dy * dy;
@@ -106,8 +108,7 @@ export default function NameParticles({ text = "Hardik Sonawane" }: { text?: str
         }
         p.x += (gx - p.x) * ease;
         p.y += (gy - p.y) * ease;
-        const z = p.tz + Math.sin(t / 900 + p.tx * 0.02) * 6;
-        // rotate around Y then X
+        const z = p.tz + (reduced ? 0 : Math.sin(t / 900 + p.tx * 0.02) * 6);
         const x1 = p.x * cy + z * sy;
         const z1 = -p.x * sy + z * cy;
         const y2 = p.y * cx - z1 * sx;
@@ -123,20 +124,48 @@ export default function NameParticles({ text = "Hardik Sonawane" }: { text?: str
         ctx.arc(px, py, r, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+
+    function frame(t: number) {
+      draw(t);
       raf = requestAnimationFrame(frame);
     }
 
+    let cleanup: (() => void) | undefined;
     build();
-    raf = requestAnimationFrame(frame);
-    window.addEventListener("pointermove", onMove);
-    const ro = new ResizeObserver(() => build());
+    if (reduced) {
+      // one static frame, no loop
+      draw(1000);
+    } else {
+      const io = new IntersectionObserver(([e]) => {
+        if (e.isIntersecting) {
+          if (!raf) {
+            last = 0;
+            raf = requestAnimationFrame(frame);
+          }
+        } else if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+      });
+      io.observe(wrap);
+      window.addEventListener("pointermove", onMove);
+      cleanup = () => {
+        io.disconnect();
+        window.removeEventListener("pointermove", onMove);
+      };
+    }
+    const ro = new ResizeObserver(() => {
+      build();
+      if (reduced) draw(1000);
+    });
     ro.observe(wrap);
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("pointermove", onMove);
+      cleanup?.();
       ro.disconnect();
     };
-  }, [text]);
+  }, [text, low]);
 
   return (
     <div ref={wrapRef} className="mt-4 w-full max-w-5xl">
