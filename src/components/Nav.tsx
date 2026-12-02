@@ -25,13 +25,6 @@ export default function Nav() {
             </li>
           ))}
         </ul>
-        <a
-          href="/2-Hardik_Sonawane_Resume.pdf"
-          download="Hardik_Sonawane_Resume.pdf"
-          className="flex h-11 items-center gap-2 rounded-full border border-cyan-300/60 bg-cyan-400/10 px-5 font-mono text-xs uppercase tracking-widest text-cyan-200 shadow-[0_0_20px_rgba(34,211,238,0.25)] transition hover:bg-cyan-400/25"
-        >
-          <span aria-hidden="true">↓</span> Resume
-        </a>
       </nav>
     </header>
   );
