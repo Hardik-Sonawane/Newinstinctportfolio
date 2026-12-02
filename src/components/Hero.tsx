@@ -5,12 +5,13 @@ import NameParticles from "./NameParticles";
 
 const ROLES = ["AI/ML Engineer", "Deep Learning Engineer", "Computer Vision Engineer"];
 
-function useTyping(words: string[]) {
+function useTyping(words: string[], disabled: boolean) {
   const [text, setText] = useState("");
   const [index, setIndex] = useState(0);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
+    if (disabled) return;
     const word = words[index % words.length];
     let delay = deleting ? 40 : 85;
     if (!deleting && text === word) delay = 1400;
@@ -29,13 +30,17 @@ function useTyping(words: string[]) {
       }
     }, delay);
     return () => clearTimeout(id);
-  }, [text, deleting, index, words]);
+  }, [text, deleting, index, words, disabled]);
 
-  return text;
+  return disabled ? words[0] : text;
 }
 
 export default function Hero() {
-  const role = useTyping(ROLES);
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+  const role = useTyping(ROLES, reduced);
 
   return (
     <section className="pointer-events-none relative flex h-screen w-full flex-col items-center justify-center px-6 text-center">
@@ -70,7 +75,7 @@ export default function Hero() {
         </a>
       </div>
 
-      <div className="absolute bottom-8 flex flex-col items-center gap-2 text-cyan-300/70">
+      <div className="absolute bottom-8 flex flex-col items-center gap-2 text-cyan-300/70 [@media(max-height:680px)]:hidden">
         <span className="font-mono text-[10px] uppercase tracking-[0.35em]">Scroll to dive in</span>
         <span className="h-10 w-px animate-pulse bg-gradient-to-b from-cyan-300 to-transparent" />
       </div>
