@@ -1,6 +1,7 @@
 import dynamic from "next/dynamic";
 import Hero from "@/components/Hero";
 import About from "@/components/About";
+import Skills from "@/components/Skills";
 
 const NeuralCore = dynamic(() => import("@/components/NeuralCore"));
 
@@ -14,6 +15,7 @@ export default function Home() {
       <div className="relative z-10">
         <Hero />
         <About />
+        <Skills />
       </div>
     </main>
   );
