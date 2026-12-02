@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import NameParticles from "./NameParticles";
+import Name3D from "./Name3D";
 
 const ROLES = ["AI/ML Engineer", "Deep Learning Engineer", "Computer Vision Engineer"];
 
@@ -48,7 +48,7 @@ export default function Hero() {
         Welcome to the Neural Verse
       </p>
 
-      <NameParticles text="Hardik Sonawane" />
+      <Name3D />
 
       <p className="mt-4 h-8 font-mono text-lg text-cyan-200 sm:text-2xl" aria-live="polite">
         <span className="text-violet-400">{"> "}</span>
