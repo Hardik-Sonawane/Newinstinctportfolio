@@ -111,7 +111,7 @@ export default function Experience() {
             <p className="bg-gradient-to-r from-cyan-300 to-violet-400 bg-clip-text text-3xl font-bold text-transparent">
               {s.v}
             </p>
-            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">{s.l}</p>
+            <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">{s.l}</p>
           </div>
         ))}
       </div>
@@ -138,7 +138,7 @@ export default function Experience() {
                   className="pointer-events-none absolute inset-x-0 top-0 h-px"
                   style={{ background: `linear-gradient(to right, transparent, ${m.color}, transparent)` }}
                 />
-                <p className="font-mono text-[10px] uppercase tracking-[0.3em]" style={{ color: m.color }}>
+                <p className="font-mono text-[11px] uppercase tracking-[0.3em]" style={{ color: m.color }}>
                   {m.when}
                 </p>
                 <h3 className="mt-2 text-lg font-bold text-white sm:text-xl">{m.title}</h3>
@@ -148,7 +148,7 @@ export default function Experience() {
                   {m.tags.map((t) => (
                     <span
                       key={t}
-                      className="rounded-full border px-2.5 py-0.5 font-mono text-[10px]"
+                      className="rounded-full border px-2.5 py-0.5 font-mono text-[11px]"
                       style={{ borderColor: `${m.color}55`, color: m.color, background: `${m.color}0d` }}
                     >
                       {t}
@@ -203,7 +203,7 @@ export default function Experience() {
             <h2 className="mt-2 text-2xl font-bold text-white sm:text-4xl">
               The <span className="bg-gradient-to-r from-cyan-300 to-violet-400 bg-clip-text text-transparent">tunnel</span> I travelled through
             </h2>
-            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.3em] text-slate-400">
+            <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.3em] text-slate-400">
               Keep scrolling to fly forward
             </p>
           </div>
@@ -243,7 +243,7 @@ export default function Experience() {
                     />
                     <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(255,255,255,0.02)_0px,rgba(255,255,255,0.02)_1px,transparent_1px,transparent_4px)]" />
                     <div className="relative">
-                      <p className="font-mono text-[10px] uppercase tracking-[0.3em]" style={{ color: m.color }}>
+                      <p className="font-mono text-[11px] uppercase tracking-[0.3em]" style={{ color: m.color }}>
                         {m.when}
                       </p>
                       <h3 className="mt-2 text-lg font-bold text-white sm:text-xl">{m.title}</h3>
@@ -253,7 +253,7 @@ export default function Experience() {
                         {m.tags.map((t) => (
                           <span
                             key={t}
-                            className="rounded-full border px-2.5 py-0.5 font-mono text-[10px]"
+                            className="rounded-full border px-2.5 py-0.5 font-mono text-[11px]"
                             style={{ borderColor: `${m.color}55`, color: m.color, background: `${m.color}0d` }}
                           >
                             {t}
