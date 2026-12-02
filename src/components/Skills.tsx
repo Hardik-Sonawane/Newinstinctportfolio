@@ -199,7 +199,7 @@ export default function Skills() {
           <button
             onClick={() => setFilter(null)}
             aria-pressed={filter === null}
-            className={`rounded-full border px-4 py-1.5 font-mono text-xs uppercase tracking-widest transition ${
+            className={`inline-flex min-h-[44px] items-center rounded-full border px-4 py-1.5 font-mono text-xs uppercase tracking-widest transition ${
               filter === null ? "border-white/70 bg-white/15 text-white" : "border-white/20 text-slate-300 hover:border-white/50"
             }`}
           >
@@ -210,7 +210,7 @@ export default function Skills() {
               key={c.name}
               onClick={() => setFilter(filter === c.name ? null : c.name)}
               aria-pressed={filter === c.name}
-              className="rounded-full border px-4 py-1.5 font-mono text-xs uppercase tracking-widest transition"
+              className="inline-flex min-h-[44px] items-center rounded-full border px-4 py-1.5 font-mono text-xs uppercase tracking-widest transition"
               style={{
                 borderColor: filter === c.name ? c.color : "rgba(255,255,255,0.2)",
                 color: filter === c.name ? "#fff" : c.color,
