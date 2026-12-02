@@ -46,6 +46,22 @@ const MILESTONES: Milestone[] = [
     color: "#f472b6",
   },
   {
+    when: "Feb 2026 – Jun 2026",
+    title: "Data Analyst Intern",
+    place: "AI Genius LLP",
+    note: "Cleaned and explored e-commerce data, built dashboards and reports with sales and customer insights.",
+    tags: ["Python", "SQL", "Excel", "Power BI"],
+    color: "#34d399",
+  },
+  {
+    when: "Jun 2026 – Aug 2026",
+    title: "Data Science Intern",
+    place: "Celebal Technologies",
+    note: "Built and tuned machine learning models, handled preprocessing, and improved accuracy with proper metrics.",
+    tags: ["Machine Learning", "Preprocessing", "Model tuning"],
+    color: "#22d3ee",
+  },
+  {
     when: "Ongoing",
     title: "Hackathons and events",
     place: "8+ hackathons · 12+ events attended",
@@ -166,7 +182,7 @@ export default function Experience() {
 
   return (
     <section id="experience" className="relative">
-      <div ref={wrap} style={{ height: "420vh" }}>
+      <div ref={wrap} style={{ height: `${n * 84}vh` }}>
         <div className="sticky top-0 h-screen overflow-hidden">
           {/* tunnel rings */}
           <div
