@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import NameParticles from "./NameParticles";
 
 const ROLES = ["AI/ML Engineer", "Deep Learning Engineer", "Computer Vision Engineer"];
 
@@ -37,16 +38,14 @@ export default function Hero() {
   const role = useTyping(ROLES);
 
   return (
-    <section className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+    <section className="pointer-events-none relative flex h-screen w-full flex-col items-center justify-center px-6 text-center">
       <p className="font-mono text-xs uppercase tracking-[0.4em] text-cyan-300/80 sm:text-sm">
         Welcome to the Neural Verse
       </p>
 
-      <h1 className="mt-5 bg-gradient-to-r from-cyan-200 via-white to-violet-300 bg-clip-text text-5xl font-bold tracking-tight text-transparent drop-shadow-[0_0_30px_rgba(34,211,238,0.35)] sm:text-7xl md:text-8xl">
-        Hardik Sonawane
-      </h1>
+      <NameParticles text="Hardik Sonawane" />
 
-      <p className="mt-6 h-8 font-mono text-lg text-cyan-200 sm:text-2xl" aria-live="polite">
+      <p className="mt-4 h-8 font-mono text-lg text-cyan-200 sm:text-2xl" aria-live="polite">
         <span className="text-violet-400">{"> "}</span>
         {role}
         <span className="ml-0.5 inline-block w-[0.6ch] animate-pulse text-cyan-300">_</span>
