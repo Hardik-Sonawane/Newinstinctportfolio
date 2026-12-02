@@ -11,10 +11,16 @@ const NeuralCore = dynamic(() => import("@/components/NeuralCore"));
 export default function Home() {
   return (
     <main className="relative w-full bg-[#05070f]">
-      <div className="fixed inset-0 z-0">
+      <a
+        href="#about"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-cyan-400 focus:px-5 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#05070f]"
+      >
+        Skip to content
+      </a>
+      <div className="fixed inset-0 z-0" aria-hidden="true">
         <NeuralCore />
       </div>
-      <div className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,#05070f_100%)]" />
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,#05070f_100%)]" />
       <div className="relative z-10">
         <Hero />
         <About />
