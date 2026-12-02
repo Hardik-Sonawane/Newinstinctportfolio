@@ -184,6 +184,8 @@ export default function Experience() {
     <section id="experience" className="relative">
       <div ref={wrap} style={{ height: `${n * 84}vh` }}>
         <div className="sticky top-0 h-screen overflow-hidden">
+          {/* dark scrim hides the fixed neural sphere so it does not bleed through the cards */}
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(5,7,15,0.82)_0%,rgba(5,7,15,0.94)_100%)]" />
           {/* tunnel rings */}
           <div
             className="pointer-events-none absolute inset-0"
@@ -214,7 +216,7 @@ export default function Experience() {
           </div>
 
           {/* heading */}
-          <div className="absolute inset-x-0 top-0 z-10 px-5 pt-8 text-center sm:pt-10">
+          <div className="absolute inset-x-0 top-0 z-10 px-5 pt-20 text-center">
             <p className="font-mono text-xs uppercase tracking-[0.4em] text-cyan-300/80">// 04 · Experience</p>
             <h2 className="mt-2 text-2xl font-bold text-white sm:text-4xl">
               The <span className="bg-gradient-to-r from-cyan-300 to-violet-400 bg-clip-text text-transparent">tunnel</span> I travelled through
@@ -232,7 +234,7 @@ export default function Experience() {
             {MILESTONES.map((m, i) => {
               const d = i / (n - 1) - p;
               const z = -d * 1700;
-              const o = d < 0 ? 1 - -d / 0.1 : 1 - d / 0.22;
+              const o = d < 0 ? 1 - -d / 0.08 : 1 - d / 0.09;
               const opacity = clamp(o, 0, 1);
               const side = wide ? (i % 2 === 0 ? -1 : 1) : 0;
               const x = `calc(${side} * min(14vw, 180px))`;
