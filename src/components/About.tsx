@@ -1,4 +1,6 @@
 import Tilt3D from "./Tilt3D";
+import PhotoFrame from "./PhotoFrame";
+import SkillBars from "./SkillBars";
 
 const STATS = [
   { value: "7+", label: "Projects" },
@@ -7,12 +9,18 @@ const STATS = [
 ];
 
 const SKILLS = [
-  "Python & AI/ML",
-  "Computer Vision (OpenCV)",
-  "Deep Learning (TensorFlow)",
-  "Web Development",
-  "Data Science & EDA",
-  "Flask / Node.js APIs",
+  "Python",
+  "SQL",
+  "C++",
+  "JavaScript",
+  "TensorFlow",
+  "OpenCV",
+  "MediaPipe",
+  "YOLOv8",
+  "Generative AI",
+  "RAG",
+  "AI Agents",
+  "Power BI",
 ];
 
 export default function About() {
@@ -31,6 +39,7 @@ export default function About() {
 
           <div className="relative grid gap-10 md:grid-cols-[1.4fr_1fr]" style={{ transform: "translateZ(30px)", transformStyle: "preserve-3d" }}>
             <div>
+              <div className="mb-10 md:hidden"><PhotoFrame /></div>
               <p className="font-mono text-xs uppercase tracking-widest text-violet-300">Profile.scan() → complete</p>
               <p className="mt-4 text-base leading-relaxed text-slate-200 sm:text-lg">
                 I am Hardik Sonawane, an AI/ML engineer and Computer Engineering student at Sanjivani College
@@ -42,6 +51,27 @@ export default function About() {
                 I like the space where AI research meets real problems. I compete in hackathons, and I built 3
                 complete AI/ML systems in my first year of college.
               </p>
+              <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
+                Right now I am deepening my work in Generative AI: LLM-powered apps, AI agents and retrieval-augmented
+                generation (RAG), on top of a base in machine learning, deep learning and computer vision.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <a
+                  href="/2-Hardik_Sonawane_Resume.pdf"
+                  download="Hardik_Sonawane_Resume.pdf"
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-cyan-400 px-6 text-sm font-semibold text-[#05070f] shadow-[0_0_25px_rgba(34,211,238,0.5)] transition hover:scale-105 hover:bg-cyan-300"
+                >
+                  <span aria-hidden="true">↓</span> Download resume
+                </a>
+                <a
+                  href="https://github.com/Hardik-Sonawane"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center rounded-full border border-violet-400/60 bg-white/5 px-6 text-sm font-semibold text-violet-200 transition hover:scale-105 hover:bg-violet-500/20"
+                >
+                  GitHub profile
+                </a>
+              </div>
 
               <div className="mt-8 grid grid-cols-3 gap-3" style={{ transform: "translateZ(16px)", transformStyle: "preserve-3d" }}>
                 {STATS.map((s) => (
@@ -54,7 +84,10 @@ export default function About() {
             </div>
 
             <div>
+              <div className="mb-10 hidden md:block"><PhotoFrame /></div>
               <h3 className="font-mono text-sm uppercase tracking-widest text-cyan-300">Core proficiencies</h3>
+              <SkillBars />
+              <h3 className="mt-8 font-mono text-sm uppercase tracking-widest text-cyan-300">Toolbox</h3>
               <ul className="mt-4 flex flex-wrap gap-2">
                 {SKILLS.map((s) => (
                   <li key={s} className="rounded-full border border-cyan-400/40 bg-cyan-400/10 px-3 py-1.5 text-xs text-cyan-100 sm:text-sm">
