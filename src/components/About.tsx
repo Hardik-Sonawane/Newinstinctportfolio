@@ -47,7 +47,7 @@ export default function About() {
                 {STATS.map((s) => (
                   <div key={s.label} className="rounded-2xl border border-violet-400/30 bg-violet-500/10 px-3 py-4 text-center shadow-[0_18px_30px_rgba(0,0,0,0.35)]">
                     <div className="text-2xl font-bold text-cyan-200 sm:text-4xl">{s.value}</div>
-                    <div className="mt-1 font-mono text-[10px] uppercase tracking-widest text-slate-300 sm:text-xs">{s.label}</div>
+                    <div className="mt-1 font-mono text-[11px] uppercase tracking-widest text-slate-300 sm:text-xs">{s.label}</div>
                   </div>
                 ))}
               </div>
