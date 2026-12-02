@@ -57,13 +57,6 @@ export default function About() {
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <a
-                  href="/2-Hardik_Sonawane_Resume.pdf"
-                  download="Hardik_Sonawane_Resume.pdf"
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-cyan-400 px-6 text-sm font-semibold text-[#05070f] shadow-[0_0_25px_rgba(34,211,238,0.5)] transition hover:scale-105 hover:bg-cyan-300"
-                >
-                  <span aria-hidden="true">↓</span> Download resume
-                </a>
-                <a
                   href="https://github.com/Hardik-Sonawane"
                   target="_blank"
                   rel="noopener noreferrer"
