@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Tilt3D from "./Tilt3D";
 
 type TermLine = {
   kind: "cmd" | "out";
@@ -63,11 +64,12 @@ export default function Contact() {
           Open a <span className="bg-gradient-to-r from-cyan-300 to-violet-400 bg-clip-text text-transparent">channel</span> to the verse
         </h2>
 
-        <div className="relative mt-10 overflow-hidden rounded-2xl border border-cyan-400/30 bg-[#05070f]/85 shadow-[0_0_70px_rgba(34,211,238,0.16)] backdrop-blur-md">
+        <Tilt3D max={5} scale={1.01} glare={0.12} className="mt-10" innerClassName="rounded-2xl">
+        <div className="relative overflow-hidden rounded-2xl border border-cyan-400/30 bg-[#05070f]/85 shadow-[0_0_70px_rgba(34,211,238,0.16)] backdrop-blur-md" style={{ transformStyle: "preserve-3d" }}>
           <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(34,211,238,0.045)_0px,rgba(34,211,238,0.045)_1px,transparent_1px,transparent_4px)]" />
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300 to-transparent" />
 
-          <div className="relative flex items-center gap-2 border-b border-cyan-400/20 px-4 py-3">
+          <div className="relative flex items-center gap-2 border-b border-cyan-400/20 px-4 py-3" style={{ transform: "translateZ(24px)" }}>
             <span className="h-3 w-3 rounded-full bg-pink-400/80" />
             <span className="h-3 w-3 rounded-full bg-violet-400/80" />
             <span className="h-3 w-3 rounded-full bg-cyan-300/80" />
@@ -77,7 +79,7 @@ export default function Contact() {
             </span>
           </div>
 
-          <div className="relative px-4 py-5 font-mono text-[13px] leading-7 sm:px-6 sm:text-sm">
+          <div className="relative px-4 py-5 font-mono text-[13px] leading-7 sm:px-6 sm:text-sm" style={{ transform: "translateZ(18px)" }}>
             {LINES.map((l, i) => {
               if (budget <= 0) return null;
               const take = Math.min(l.text.length, budget);
@@ -118,6 +120,7 @@ export default function Contact() {
             )}
           </div>
         </div>
+        </Tilt3D>
 
         <div className="mt-8 flex flex-col items-center gap-3">
           <a
