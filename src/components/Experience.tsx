@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLowPower } from "./hooks";
 
 type Milestone = {
   when: string;
@@ -68,8 +69,10 @@ export default function Experience() {
   const wrap = useRef<HTMLDivElement>(null);
   const [p, setP] = useState(0);
   const [wide, setWide] = useState(true);
+  const low = useLowPower();
 
   useEffect(() => {
+    if (low) return;
     let raf = 0;
     const update = () => {
       raf = 0;
@@ -91,11 +94,75 @@ export default function Experience() {
       window.removeEventListener("resize", onScroll);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [low]);
 
   const n = MILESTONES.length;
   const active = Math.round(p * (n - 1));
   const accent = MILESTONES[active].color;
+
+  const statsStrip = (
+    <div className="relative px-5 pb-24 pt-4">
+      <div className="mx-auto grid max-w-4xl grid-cols-2 gap-4 sm:grid-cols-4">
+        {STATS.map((s) => (
+          <div
+            key={s.l}
+            className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-center backdrop-blur-md"
+          >
+            <p className="bg-gradient-to-r from-cyan-300 to-violet-400 bg-clip-text text-3xl font-bold text-transparent">
+              {s.v}
+            </p>
+            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">{s.l}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // light fallback: a simple timeline instead of the pinned 3D tunnel
+  if (low) {
+    return (
+      <section id="experience" className="relative px-5 pt-24">
+        <div className="mx-auto max-w-2xl">
+          <p className="font-mono text-xs uppercase tracking-[0.4em] text-cyan-300/80">// 04 · Experience</p>
+          <h2 className="mt-2 text-2xl font-bold text-white sm:text-4xl">
+            The <span className="bg-gradient-to-r from-cyan-300 to-violet-400 bg-clip-text text-transparent">tunnel</span> I travelled through
+          </h2>
+          <div className="mt-10 space-y-6">
+            {MILESTONES.map((m) => (
+              <div
+                key={m.title}
+                className="relative overflow-hidden rounded-2xl border bg-[#070b17]/80 p-5 backdrop-blur-md sm:p-6"
+                style={{ borderColor: `${m.color}66`, boxShadow: `0 0 40px ${m.color}22` }}
+              >
+                <div
+                  className="pointer-events-none absolute inset-x-0 top-0 h-px"
+                  style={{ background: `linear-gradient(to right, transparent, ${m.color}, transparent)` }}
+                />
+                <p className="font-mono text-[10px] uppercase tracking-[0.3em]" style={{ color: m.color }}>
+                  {m.when}
+                </p>
+                <h3 className="mt-2 text-lg font-bold text-white sm:text-xl">{m.title}</h3>
+                <p className="mt-1 text-xs text-slate-300 sm:text-sm">{m.place}</p>
+                <p className="mt-3 text-xs text-slate-400 sm:text-sm">{m.note}</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {m.tags.map((t) => (
+                    <span
+                      key={t}
+                      className="rounded-full border px-2.5 py-0.5 font-mono text-[10px]"
+                      style={{ borderColor: `${m.color}55`, color: m.color, background: `${m.color}0d` }}
+                    >
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        {statsStrip}
+      </section>
+    );
+  }
 
   return (
     <section id="experience" className="relative">
@@ -167,7 +234,7 @@ export default function Experience() {
                   }}
                 >
                   <div
-                    className="relative overflow-hidden rounded-2xl border bg-[#070b17]/80 p-5 backdrop-blur-md sm:p-6"
+                    className="relative overflow-hidden rounded-2xl border bg-[#070b17]/95 p-5 backdrop-blur-md sm:p-6"
                     style={{ borderColor: `${m.color}66`, boxShadow: `0 0 50px ${m.color}33` }}
                   >
                     <div
@@ -217,22 +284,7 @@ export default function Experience() {
         </div>
       </div>
 
-      {/* impact strip */}
-      <div className="relative px-5 pb-24 pt-4">
-        <div className="mx-auto grid max-w-4xl grid-cols-2 gap-4 sm:grid-cols-4">
-          {STATS.map((s) => (
-            <div
-              key={s.l}
-              className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-center backdrop-blur-md"
-            >
-              <p className="bg-gradient-to-r from-cyan-300 to-violet-400 bg-clip-text text-3xl font-bold text-transparent">
-                {s.v}
-              </p>
-              <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">{s.l}</p>
-            </div>
-          ))}
-        </div>
-      </div>
+      {statsStrip}
     </section>
   );
 }
