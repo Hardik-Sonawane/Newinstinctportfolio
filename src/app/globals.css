@@ -53,3 +53,8 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+@keyframes podIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
