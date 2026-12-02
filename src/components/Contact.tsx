@@ -74,7 +74,7 @@ export default function Contact() {
             <span className="h-3 w-3 rounded-full bg-violet-400/80" />
             <span className="h-3 w-3 rounded-full bg-cyan-300/80" />
             <span className="ml-3 font-mono text-xs text-slate-400">hardik@neural-verse: ~/contact</span>
-            <span className={`ml-auto font-mono text-[10px] uppercase tracking-widest ${done ? "text-emerald-300" : "text-cyan-300/70"}`}>
+            <span className={`ml-auto font-mono text-[11px] uppercase tracking-widest ${done ? "text-emerald-300" : "text-cyan-300/70"}`}>
               {done ? "● connected" : "… receiving"}
             </span>
           </div>
@@ -101,7 +101,7 @@ export default function Contact() {
                   <span style={{ color: l.accent ?? (l.kind === "cmd" ? "#e6f6ff" : "#cbd5e1") }}>{part}</span>
                 );
               return (
-                <p key={i} className="whitespace-pre-wrap break-words">
+                <p key={i} className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
                   {l.kind === "cmd" ? (
                     <span className="text-violet-300">hardik@neural-verse:~$ </span>
                   ) : (
