@@ -7,17 +7,21 @@ import * as THREE from "three";
 
 function Core() {
   const ref = useRef<THREE.Mesh>(null);
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
     if (ref.current) {
       ref.current.rotation.y += dt * 0.3;
       ref.current.rotation.x += dt * 0.1;
+      // follow the mouse gently
+      const { x, y } = state.pointer;
+      ref.current.position.x = THREE.MathUtils.damp(ref.current.position.x, x * 0.6, 3, dt);
+      ref.current.position.y = THREE.MathUtils.damp(ref.current.position.y, y * 0.4, 3, dt);
     }
   });
   return (
     <Float speed={1.5} floatIntensity={1}>
       <mesh ref={ref}>
-        <icosahedronGeometry args={[1.4, 2]} />
-        <meshStandardMaterial color="#22d3ee" emissive="#7c3aed" emissiveIntensity={0.8} wireframe />
+        <icosahedronGeometry args={[1.6, 3]} />
+        <meshStandardMaterial color="#22d3ee" emissive="#7c3aed" emissiveIntensity={1.2} wireframe />
       </mesh>
     </Float>
   );
