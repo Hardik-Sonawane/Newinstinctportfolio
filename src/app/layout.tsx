@@ -15,6 +15,11 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Hardik Sonawane | AI/ML Engineer",
   description: "3D portfolio of Hardik Sonawane, AI/ML and Deep Learning Engineer.",
+  openGraph: {
+    title: "Hardik Sonawane | AI/ML Engineer",
+    description: "The Neural Verse: a 3D portfolio of AI/ML projects, skills and experience.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
