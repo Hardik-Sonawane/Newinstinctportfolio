@@ -9,6 +9,8 @@ type Pod = {
   color: string;
   bullets: string[];
   stack: string[];
+  live?: string;
+  github?: string;
 };
 
 const PODS: Pod[] = [
@@ -17,20 +19,23 @@ const PODS: Pod[] = [
     tag: "AI-Powered Agricultural Intelligence",
     color: "#22d3ee",
     bullets: [
-      "CNN model detects 15+ plant leaf diseases",
-      "Image augmentation pipeline for generalization",
-      "Flask web deployment, F1-score evaluation",
+      "CNN model detects 15+ plant leaf diseases from leaf images",
+      "Preprocessing and augmentation (rotation, flip, zoom) to cut overfitting",
+      "Flask web deployment",
+      "Evaluated with confusion matrix and F1-score",
     ],
     stack: ["Python", "TensorFlow", "CNN", "OpenCV", "Flask", "NumPy"],
+    github: "https://github.com/Hardik-Sonawane/plant-final",
   },
   {
     title: "Recruit AI",
     tag: "AI ATS Resume Optimizer",
     color: "#a78bfa",
     bullets: [
-      "Real-time resume matching score vs job descriptions",
-      "NLP keyword extraction with BERT + TF-IDF cosine similarity",
-      "Docker & AWS cloud deployment",
+      "Real-time resume matching score against job descriptions",
+      "NLP keyword extraction with BERT, TF-IDF and cosine similarity",
+      "Automated PDF parsing (PyPDF2) and auto-generated optimized resumes",
+      "Docker and AWS cloud deployment",
     ],
     stack: ["React", "Django", "NLP (spaCy)", "BERT", "MySQL", "AWS"],
   },
@@ -39,9 +44,10 @@ const PODS: Pod[] = [
     tag: "Vision-Based Gesture Interaction",
     color: "#34d399",
     bullets: [
-      "Real-time hand gesture recognition, no physical input",
-      "MediaPipe pipeline tracks 21 hand keypoints",
-      "Low-latency touchless interface control",
+      "Real-time sign language and hand gesture recognition for deaf and mute users",
+      "MediaPipe tracks 21 hand keypoints per hand",
+      "Touchless interface control, AR/VR ready",
+      "Low-latency gesture mapping",
     ],
     stack: ["Python", "MediaPipe", "OpenCV", "Hand Landmark Detection"],
   },
@@ -50,33 +56,42 @@ const PODS: Pod[] = [
     tag: "Autonomous Disaster Management",
     color: "#f472b6",
     bullets: [
-      "Swarm intelligence coordination over ROS2 + MAVLink",
-      "Real-time YOLOv8 human detection",
-      "Dynamic A* rescue paths, fault-tolerant mesh",
+      "Swarm intelligence coordination over ROS2 and MAVLink",
+      "Real-time YOLOv8 human detection for search and rescue",
+      "Dynamic A* rescue paths with a fault-tolerant mesh network",
+      "No single point of failure",
     ],
     stack: ["YOLOv8", "ROS2", "MAVLink", "Gazebo", "A*", "React"],
+    github: "https://github.com/wakharedevashree/disasterProject",
+    live: "https://disasterproject-2-vf49.onrender.com",
   },
   {
     title: "Nath Clinic Platform",
     tag: "Healthcare Web Application",
     color: "#22d3ee",
     bullets: [
-      "Full-stack app for Nath Dental Care",
+      "Full-stack app built for Nath Dental Care",
       "Secure patient authentication",
       "Real-time online appointment booking",
+      "Responsive service catalog with dynamic data management",
     ],
     stack: ["Next.js", "React", "Tailwind CSS", "Node.js", "Vercel"],
+    github: "https://github.com/Hardik-Sonawane/nath_clinic_front",
+    live: "https://nathclinicfront.vercel.app/",
   },
   {
     title: "Siddhi Collection Store",
     tag: "MERN E-Commerce Platform (Group Project)",
     color: "#a78bfa",
     bullets: [
-      "Full-stack store for a retail clothing business",
-      "Secure JWT auth, cart and orders",
-      "Admin dashboard for live inventory",
+      "Full-stack e-commerce store for a retail clothing business",
+      "Secure JWT authentication, cart and orders",
+      "Custom admin dashboard for live inventory and orders",
+      "Cloudinary media and MongoDB Atlas backend",
     ],
     stack: ["React", "Node.js", "Express", "MongoDB", "Tailwind"],
+    github: "https://github.com/Tushar-Shinde-1/Cloth_Store_Siddhi-Collection_Project",
+    live: "https://siddhis-admin.vercel.app/",
   },
 ];
 
@@ -308,6 +323,32 @@ export default function Projects() {
               </li>
             ))}
           </ul>
+          {(pod.live || pod.github) && (
+            <div className="mt-5 flex flex-wrap gap-3">
+              {pod.live && (
+                <a
+                  href={pod.live}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-[#05070f] transition hover:scale-105"
+                  style={{ background: pod.color, boxShadow: `0 0 22px ${pod.color}66` }}
+                >
+                  Live demo <span aria-hidden="true">↗</span>
+                </a>
+              )}
+              {pod.github && (
+                <a
+                  href={pod.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center gap-2 rounded-full border px-5 text-sm font-semibold transition hover:scale-105 hover:bg-white/10"
+                  style={{ borderColor: `${pod.color}88`, color: pod.color }}
+                >
+                  GitHub <span aria-hidden="true">↗</span>
+                </a>
+              )}
+            </div>
+          )}
           <div className="mt-4 flex flex-wrap gap-2">
             {pod.stack.map((x) => (
               <span
