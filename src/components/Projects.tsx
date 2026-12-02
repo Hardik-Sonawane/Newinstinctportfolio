@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import Tilt3D from "./Tilt3D";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLowPower } from "./hooks";
 
 type Pod = {
   title: string;
@@ -80,40 +80,227 @@ const PODS: Pod[] = [
   },
 ];
 
-function ProjectPod({ pod }: { pod: Pod }) {
-  const [hover, setHover] = useState(false);
+const STEP = 360 / PODS.length;
+
+export default function Projects() {
+  const low = useLowPower();
+  const [active, setActive] = useState(0);
+  const [cardW, setCardW] = useState(250);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const st = useRef({ angle: 0, target: 0, drag: false, lastX: 0, pause: 0, active: 0, visible: true });
+  const stageRef = useRef<HTMLDivElement>(null);
+
+  const radius = (cardW / 2) / Math.tan(Math.PI / PODS.length) + 40;
+
+  useEffect(() => {
+    const on = () => setCardW(window.innerWidth < 640 ? 190 : window.innerWidth < 1024 ? 230 : 260);
+    on();
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+
+  const goTo = useCallback((i: number) => {
+    const s = st.current;
+    // shortest path to pod i
+    const cur = Math.round(-s.target / STEP);
+    let diff = (((i - cur) % PODS.length) + PODS.length) % PODS.length;
+    if (diff > PODS.length / 2) diff -= PODS.length;
+    s.target = -(cur + diff) * STEP;
+    s.pause = performance.now() + 9000;
+  }, []);
+
+  useEffect(() => {
+    const s = st.current;
+    let raf = 0;
+    let last = performance.now();
+    const io = new IntersectionObserver(([e]) => {
+      s.visible = e.isIntersecting;
+    });
+    if (stageRef.current) io.observe(stageRef.current);
+    let nextAuto = performance.now() + 4500;
+
+    function frame(t: number) {
+      raf = requestAnimationFrame(frame);
+      if (!s.visible) {
+        last = t;
+        return;
+      }
+      const dt = Math.min((t - last) / 1000, 0.1);
+      last = t;
+      if (!s.drag) {
+        if (!low && t > s.pause && t > nextAuto) {
+          s.target -= STEP;
+          nextAuto = t + 4500;
+        }
+        if (s.drag === false && Math.abs(s.target - s.angle) > 0.01) {
+          s.angle += (s.target - s.angle) * (1 - Math.exp(-5 * dt));
+        }
+      }
+      if (ringRef.current) ringRef.current.style.transform = `translateZ(-${radius}px) rotateX(-8deg) rotateY(${s.angle}deg)`;
+      let best = 0;
+      let bestF = -2;
+      cardRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const a = ((i * STEP + s.angle) * Math.PI) / 180;
+        const f = Math.cos(a); // 1 = facing us
+        if (f > bestF) {
+          bestF = f;
+          best = i;
+        }
+        el.style.opacity = String(0.2 + 0.8 * Math.max(0, (f + 0.25) / 1.25));
+        el.style.filter = f < 0.55 ? "saturate(0.7)" : "none";
+      });
+      if (best !== s.active && !s.drag) {
+        s.active = best;
+        setActive(best);
+      }
+    }
+    raf = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(raf);
+      io.disconnect();
+    };
+  }, [radius, low]);
+
+  function onDown(e: React.PointerEvent) {
+    const s = st.current;
+    s.drag = true;
+    s.lastX = e.clientX;
+    s.pause = performance.now() + 9000;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  }
+  function onMove(e: React.PointerEvent) {
+    const s = st.current;
+    if (!s.drag) return;
+    const dx = e.clientX - s.lastX;
+    s.lastX = e.clientX;
+    s.angle += dx * 0.35;
+    s.target = s.angle;
+  }
+  function onUp() {
+    const s = st.current;
+    if (!s.drag) return;
+    s.drag = false;
+    s.target = Math.round(s.angle / STEP) * STEP;
+    const idx = ((Math.round(-s.target / STEP) % PODS.length) + PODS.length) % PODS.length;
+    s.active = idx;
+    setActive(idx);
+  }
+
+  const pod = PODS[active];
 
   return (
-    <Tilt3D max={9} scale={1.02} glare={0.16} innerClassName="rounded-2xl">
-      <div
-        onMouseEnter={() => setHover(true)}
-        onMouseLeave={() => setHover(false)}
-        className="group relative h-full overflow-hidden rounded-2xl border bg-white/[0.03] p-6 backdrop-blur-md"
-        style={{
-          borderColor: hover ? `${pod.color}66` : "rgba(255,255,255,0.08)",
-          transition: "border-color 300ms, box-shadow 300ms",
-          boxShadow: hover ? `0 0 45px ${pod.color}33` : "none",
-          transformStyle: "preserve-3d",
-        }}
-      >
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-px"
-          style={{ background: `linear-gradient(to right, transparent, ${pod.color}, transparent)` }}
-        />
-        <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(255,255,255,0.02)_0px,rgba(255,255,255,0.02)_1px,transparent_1px,transparent_4px)]" />
+    <section id="projects" className="relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-24">
+      <div className="w-full max-w-6xl">
+        <p className="font-mono text-xs uppercase tracking-[0.4em] text-cyan-300/80">// 03 · Projects</p>
+        <h2 className="mt-3 text-3xl font-bold text-white sm:text-5xl">
+          Things I have <span className="bg-gradient-to-r from-cyan-300 to-violet-400 bg-clip-text text-transparent">launched</span> into the verse
+        </h2>
+        <p className="mt-3 max-w-2xl text-sm text-slate-300/80 sm:text-base">
+          Six neurons orbit one core. Drag the ring or tap a node to pull a project to the front.
+        </p>
 
-        <div className="relative" style={{ transform: "translateZ(34px)", transformStyle: "preserve-3d" }}>
-          <p
-            className="font-mono text-[10px] uppercase tracking-[0.3em]"
-            style={{ color: pod.color, transform: "translateZ(26px)", textShadow: `0 0 14px ${pod.color}88` }}
+        <div
+          ref={stageRef}
+          className="relative mx-auto mt-10 h-[380px] w-full cursor-grab touch-pan-y select-none active:cursor-grabbing sm:h-[420px]"
+          style={{ perspective: "1300px" }}
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={onUp}
+          aria-roledescription="3D carousel"
+        >
+          {/* nucleus glow */}
+          <div
+            className="pointer-events-none absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full"
+            style={{
+              background: `radial-gradient(circle, ${pod.color}55 0%, ${pod.color}11 45%, transparent 70%)`,
+              transition: "background 600ms",
+            }}
+          />
+          {/* orbit floor rings */}
+          <div
+            className="pointer-events-none absolute left-1/2 top-1/2"
+            style={{ transform: "translate(-50%,-50%) translateY(150px) rotateX(78deg)", transformStyle: "preserve-3d" }}
           >
+            {[1, 1.35].map((k) => (
+              <div
+                key={k}
+                className="absolute rounded-full border"
+                style={{
+                  width: radius * 2 * k,
+                  height: radius * 2 * k,
+                  left: -radius * k,
+                  top: -radius * k,
+                  borderColor: `${pod.color}${k === 1 ? "55" : "22"}`,
+                  boxShadow: k === 1 ? `0 0 30px ${pod.color}33, inset 0 0 30px ${pod.color}22` : "none",
+                }}
+              />
+            ))}
+          </div>
+
+          <div
+            ref={ringRef}
+            className="absolute left-1/2 top-1/2"
+            style={{
+              width: cardW,
+              height: 250,
+              marginLeft: -cardW / 2,
+              marginTop: -125,
+              transformStyle: "preserve-3d",
+              transform: `translateZ(-${radius}px)`,
+            }}
+          >
+            {PODS.map((p, i) => (
+              <div
+                key={p.title}
+                ref={(el) => {
+                  cardRefs.current[i] = el;
+                }}
+                onClick={() => goTo(i)}
+                className="absolute inset-0 flex flex-col justify-between rounded-2xl border p-5 backdrop-blur-sm"
+                style={{
+                  transform: `rotateY(${i * STEP}deg) translateZ(${radius}px)`,
+                  borderColor: `${p.color}${i === active ? "aa" : "44"}`,
+                  background: `linear-gradient(160deg, ${p.color}1f, rgba(5,8,20,0.82) 60%)`,
+                  boxShadow: i === active ? `0 0 50px ${p.color}44` : `0 0 18px ${p.color}18`,
+                }}
+              >
+                <div>
+                  <span className="font-mono text-[10px] tracking-[0.3em]" style={{ color: p.color }}>
+                    NODE {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <h3 className="mt-2 text-lg font-bold leading-tight text-white sm:text-xl">{p.title}</h3>
+                  <p className="mt-2 text-xs text-slate-300/80">{p.tag}</p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {p.stack.slice(0, 3).map((x) => (
+                    <span
+                      key={x}
+                      className="rounded-full border px-2 py-0.5 font-mono text-[9px]"
+                      style={{ borderColor: `${p.color}55`, color: p.color }}
+                    >
+                      {x}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* active project detail */}
+        <div
+          key={pod.title}
+          className="mx-auto mt-4 max-w-3xl rounded-2xl border bg-white/[0.03] p-6 backdrop-blur-md"
+          style={{ borderColor: `${pod.color}55`, boxShadow: `0 0 40px ${pod.color}22`, animation: "podIn 450ms ease-out" }}
+        >
+          <p className="font-mono text-[10px] uppercase tracking-[0.3em]" style={{ color: pod.color }}>
             {pod.tag}
           </p>
-          <h3 className="mt-2 text-xl font-bold text-white sm:text-2xl" style={{ transform: "translateZ(18px)" }}>
-            {pod.title}
-          </h3>
-
-          <ul className="mt-4 space-y-1.5 text-sm text-slate-300">
+          <h3 className="mt-1 text-xl font-bold text-white sm:text-2xl">{pod.title}</h3>
+          <ul className="mt-3 space-y-1.5 text-sm text-slate-300">
             {pod.bullets.map((b) => (
               <li key={b} className="flex gap-2">
                 <span style={{ color: pod.color }}>▸</span>
@@ -121,43 +308,29 @@ function ProjectPod({ pod }: { pod: Pod }) {
               </li>
             ))}
           </ul>
-
-          <div className="mt-5 flex flex-wrap gap-2" style={{ transform: "translateZ(12px)" }}>
-            {pod.stack.map((s) => (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {pod.stack.map((x) => (
               <span
-                key={s}
+                key={x}
                 className="rounded-full border px-2.5 py-0.5 font-mono text-[10px]"
-                style={{
-                  borderColor: `${pod.color}55`,
-                  color: pod.color,
-                  background: `${pod.color}0d`,
-                }}
+                style={{ borderColor: `${pod.color}55`, color: pod.color, background: `${pod.color}0d` }}
               >
-                {s}
+                {x}
               </span>
             ))}
           </div>
         </div>
-      </div>
-    </Tilt3D>
-  );
-}
 
-export default function Projects() {
-  return (
-    <section id="projects" className="relative flex min-h-screen items-center justify-center px-5 py-24">
-      <div className="w-full max-w-6xl">
-        <p className="font-mono text-xs uppercase tracking-[0.4em] text-cyan-300/80">// 03 · Projects</p>
-        <h2 className="mt-3 text-3xl font-bold text-white sm:text-5xl">
-          Things I have <span className="bg-gradient-to-r from-cyan-300 to-violet-400 bg-clip-text text-transparent">launched</span> into the verse
-        </h2>
-        <p className="mt-3 max-w-2xl text-sm text-slate-300/80 sm:text-base">
-          Six pods in orbit, from CNN crop doctors to drone swarms. Hover one to bring it forward.
-        </p>
-
-        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {PODS.map((p) => (
-            <ProjectPod key={p.title} pod={p} />
+        <div className="mt-5 flex justify-center gap-2" role="tablist" aria-label="Projects">
+          {PODS.map((p, i) => (
+            <button
+              key={p.title}
+              onClick={() => goTo(i)}
+              aria-label={p.title}
+              aria-selected={i === active}
+              className="h-2.5 rounded-full transition-all"
+              style={{ width: i === active ? 28 : 10, background: i === active ? p.color : "rgba(255,255,255,0.25)" }}
+            />
           ))}
         </div>
       </div>
