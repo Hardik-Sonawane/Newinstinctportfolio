@@ -5,6 +5,8 @@ import Skills from "@/components/Skills";
 import Projects from "@/components/Projects";
 import Experience from "@/components/Experience";
 import Contact from "@/components/Contact";
+import Credentials from "@/components/Credentials";
+import Nav from "@/components/Nav";
 
 const NeuralCore = dynamic(() => import("@/components/NeuralCore"));
 
@@ -21,12 +23,14 @@ export default function Home() {
         <NeuralCore />
       </div>
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,#05070f_100%)]" />
-      <div className="relative z-10">
+      <Nav />
+      <div id="top" className="relative z-10">
         <Hero />
         <About />
         <Skills />
         <Projects />
         <Experience />
+        <Credentials />
         <Contact />
       </div>
     </main>
