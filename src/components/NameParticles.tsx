@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useLowPower } from "./hooks";
 
+const BUCKETS = 6;
 type P = { x: number; y: number; z: number; tx: number; ty: number; tz: number; vx: number; vy: number; hue: number };
 
 export default function NameParticles({ text = "Hardik Sonawane" }: { text?: string }) {
@@ -19,7 +20,7 @@ export default function NameParticles({ text = "Hardik Sonawane" }: { text?: str
     let particles: P[] = [];
     let w = 0;
     let h = 0;
-    const dpr = Math.min(window.devicePixelRatio || 1, low ? 1 : 2);
+    const dpr = 1;
     const mouse = { x: -9999, y: -9999, nx: 0, ny: 0 };
     let rotX = 0;
     let rotY = 0;
@@ -28,7 +29,7 @@ export default function NameParticles({ text = "Hardik Sonawane" }: { text?: str
       w = wrap.clientWidth;
       const mobile = w < 640;
       const lines = mobile ? text.split(" ") : [text];
-      let fontSize = mobile ? Math.min(w / 4.6, 96) : Math.min(w / 7.6, 160);
+      let fontSize = mobile ? Math.min(w / 5.2, 80) : Math.min(w / 8.5, 120);
       const meas = document.createElement("canvas").getContext("2d")!;
       meas.font = `800 ${fontSize}px Arial, Helvetica, sans-serif`;
       const widest = Math.max(...lines.map((l) => meas.measureText(l.toUpperCase()).width));
@@ -50,7 +51,7 @@ export default function NameParticles({ text = "Hardik Sonawane" }: { text?: str
       o.textBaseline = "middle";
       lines.forEach((l, i) => o.fillText(l.toUpperCase(), w / 2, fontSize * 0.65 + i * lineH));
       const data = o.getImageData(0, 0, w, h).data;
-      const gap = low ? (mobile ? 5 : 6) : mobile ? 3 : 4;
+      const gap = low ? (mobile ? 6 : 7) : mobile ? 4 : 4;
       const next: P[] = [];
       for (let y = 0; y < h; y += gap) {
         for (let x = 0; x < w; x += gap) {
@@ -89,13 +90,13 @@ export default function NameParticles({ text = "Hardik Sonawane" }: { text?: str
       const ease = 1 - Math.exp(-7 * dt);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      ctx.globalCompositeOperation = "lighter";
-      const idle = reduced ? 0 : Math.sin(t / 2500) * 0.12;
+            const idle = reduced ? 0 : Math.sin(t / 2500) * 0.12;
       rotY += (mouse.nx * 0.28 + idle - rotY) * ease * 0.5;
       rotX += (-mouse.ny * 0.16 - rotX) * ease * 0.5;
       const cy = Math.cos(rotY), sy = Math.sin(rotY), cx = Math.cos(rotX), sx = Math.sin(rotX);
       const persp = 700;
       const cxm = w / 2, cym = h / 2;
+      const buckets: number[][] = Array.from({ length: BUCKETS }, () => []);
       for (const p of particles) {
         let gx = p.tx, gy = p.ty;
         const dx = p.tx - mouse.x, dy = p.ty - mouse.y;
@@ -116,13 +117,15 @@ export default function NameParticles({ text = "Hardik Sonawane" }: { text?: str
         const s = persp / (persp + z2);
         const px = cxm + x1 * s;
         const py = cym + y2 * s;
-        const r = Math.max(1, 1.9 * s);
-        const hue = 185 + p.hue * 95; // cyan -> violet
-        const light = 66 + (z2 / 40) * -10;
-        ctx.fillStyle = `hsla(${hue},100%,${light}%,${Math.min(1, 0.55 + s * 0.35)})`;
-        ctx.beginPath();
-        ctx.arc(px, py, r, 0, Math.PI * 2);
-        ctx.fill();
+        const r = Math.max(1.6, 2.4 * s);
+        const b = Math.min(BUCKETS - 1, Math.floor(p.hue * BUCKETS));
+        const arr = buckets[b];
+        arr.push(px - r / 2, py - r / 2, r);
+      }
+      for (let b = 0; b < BUCKETS; b++) {
+        const arr = buckets[b];
+        ctx.fillStyle = `hsl(${185 + (b / BUCKETS) * 95},100%,68%)`;
+        for (let i = 0; i < arr.length; i += 3) ctx.fillRect(arr[i], arr[i + 1], arr[i + 2], arr[i + 2]);
       }
     }
 
@@ -170,7 +173,7 @@ export default function NameParticles({ text = "Hardik Sonawane" }: { text?: str
   return (
     <div ref={wrapRef} className="mt-4 w-full max-w-5xl">
       <h1 className="sr-only">{text}</h1>
-      <canvas ref={canvasRef} aria-hidden="true" className="mx-auto block drop-shadow-[0_0_24px_rgba(34,211,238,0.45)]" />
+      <canvas ref={canvasRef} aria-hidden="true" className="mx-auto block" />
     </div>
   );
 }
