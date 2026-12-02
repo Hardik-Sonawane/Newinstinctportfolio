@@ -76,7 +76,7 @@ export default function Hero() {
       </div>
 
       <div className="absolute bottom-8 flex flex-col items-center gap-2 text-cyan-300/70 [@media(max-height:680px)]:hidden">
-        <span className="font-mono text-[10px] uppercase tracking-[0.35em]">Scroll to dive in</span>
+        <span className="font-mono text-[11px] uppercase tracking-[0.35em]">Scroll to dive in</span>
         <span className="h-10 w-px animate-pulse bg-gradient-to-b from-cyan-300 to-transparent" />
       </div>
     </section>
