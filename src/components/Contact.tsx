@@ -131,13 +131,6 @@ export default function Contact() {
             >
               Send a transmission
             </a>
-            <a
-              href="/2-Hardik_Sonawane_Resume.pdf"
-              download="Hardik_Sonawane_Resume.pdf"
-              className="rounded-full bg-cyan-400 px-8 py-3 font-mono text-sm font-semibold uppercase tracking-widest text-[#05070f] shadow-[0_0_30px_rgba(34,211,238,0.45)] transition hover:scale-105 hover:bg-cyan-300"
-            >
-              ↓ Resume
-            </a>
           </div>
           <div className="flex items-center gap-3">
             <a href="https://github.com/Hardik-Sonawane" target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-200 transition hover:border-cyan-300 hover:text-cyan-200">
