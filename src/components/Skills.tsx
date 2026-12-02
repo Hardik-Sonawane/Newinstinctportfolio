@@ -2,8 +2,9 @@
 
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { useLowPower } from "./hooks";
 
 type Cat = "AI/ML" | "Web" | "Data" | "Tools";
 
@@ -40,24 +41,37 @@ function colorOf(c: Cat) {
   return CATS.find((x) => x.name === c)!.color;
 }
 
+type Node = { name: string; cat: Cat; pos: THREE.Vector3 };
+
 function Star({
-  name, cat, pos, active, hovered, onHover,
+  node, active, hovered, onHover,
 }: {
-  name: string; cat: Cat; pos: THREE.Vector3; active: boolean; hovered: boolean; onHover: (n: string | null) => void;
+  node: Node; active: boolean; hovered: boolean; onHover: (n: string | null) => void;
 }) {
-  const color = colorOf(cat);
+  const color = colorOf(node.cat);
   const ref = useRef<THREE.Mesh>(null);
-  useFrame((_, dt) => {
+  const labelRef = useRef<HTMLSpanElement>(null);
+  const v = useRef(new THREE.Vector3());
+  const c = useRef(new THREE.Vector3());
+  useFrame((state, dt) => {
     if (!ref.current) return;
     const target = active ? (hovered ? 1.8 : 1) : 0.5;
     const s = THREE.MathUtils.damp(ref.current.scale.x, target, 6, dt);
     ref.current.scale.setScalar(s);
+    // fade labels on the far side of the constellation so they never pile up
+    const el = labelRef.current;
+    if (el) {
+      v.current.setFromMatrixPosition(ref.current.matrixWorld).applyMatrix4(state.camera.matrixWorldInverse);
+      c.current.set(0, 0, 0).applyMatrix4(state.camera.matrixWorldInverse);
+      const front = v.current.z > c.current.z + 0.2;
+      el.style.opacity = !active ? "0.12" : front ? (hovered ? "1" : "0.9") : "0.05";
+    }
   });
   return (
-    <group position={pos}>
+    <group position={node.pos}>
       <mesh
         ref={ref}
-        onPointerOver={(e) => { e.stopPropagation(); onHover(name); }}
+        onPointerOver={(e) => { e.stopPropagation(); onHover(node.name); }}
         onPointerOut={() => onHover(null)}
       >
         <sphereGeometry args={[0.16, 24, 24]} />
@@ -65,10 +79,11 @@ function Star({
       </mesh>
       <Html center distanceFactor={9} position={[0, 0.38, 0]} style={{ pointerEvents: "none" }}>
         <span
+          ref={labelRef}
           className="whitespace-nowrap font-mono text-[11px] font-semibold tracking-wide"
-          style={{ color, opacity: active ? 1 : 0.2, textShadow: `0 0 8px ${color}` }}
+          style={{ color, textShadow: `0 0 8px ${color}, 0 1px 6px rgba(0,0,0,0.9)` }}
         >
-          {name}
+          {node.name}
         </span>
       </Html>
     </group>
@@ -77,7 +92,7 @@ function Star({
 
 function Constellation({ filter, hovered, onHover }: { filter: Cat | null; hovered: string | null; onHover: (n: string | null) => void }) {
   const group = useRef<THREE.Group>(null);
-  const nodes = useMemo(() => {
+  const nodes = useMemo<Node[]>(() => {
     const n = SKILLS.length;
     return SKILLS.map((s, i) => {
       // fibonacci sphere, radius varies per category so they read as orbits
@@ -88,6 +103,39 @@ function Constellation({ filter, hovered, onHover }: { filter: Cat | null; hover
       return { ...s, pos: new THREE.Vector3(Math.cos(th) * r * rad, y * rad * 0.8, Math.sin(th) * r * rad) };
     });
   }, []);
+
+  // synapses: connect each star to its nearest same-category neighbour
+  const synapseGeo = useMemo(() => {
+    const pts: number[] = [];
+    const cols: number[] = [];
+    const seen = new Set<string>();
+    nodes.forEach((a, i) => {
+      let best = -1;
+      let bestD = Infinity;
+      nodes.forEach((b, j) => {
+        if (i === j || a.cat !== b.cat) return;
+        const d = a.pos.distanceToSquared(b.pos);
+        if (d < bestD) {
+          bestD = d;
+          best = j;
+        }
+      });
+      if (best < 0) return;
+      const key = i < best ? `${i}-${best}` : `${best}-${i}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      const b = nodes[best];
+      pts.push(a.pos.x, a.pos.y, a.pos.z, b.pos.x, b.pos.y, b.pos.z);
+      const ca = new THREE.Color(colorOf(a.cat));
+      const cb = new THREE.Color(colorOf(b.cat));
+      cols.push(ca.r, ca.g, ca.b, cb.r, cb.g, cb.b);
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+    return g;
+  }, [nodes]);
+
   useFrame((state, dt) => {
     if (!group.current) return;
     group.current.rotation.y += dt * (hovered ? 0.03 : 0.15);
@@ -99,12 +147,19 @@ function Constellation({ filter, hovered, onHover }: { filter: Cat | null; hover
         <icosahedronGeometry args={[0.9, 2]} />
         <meshBasicMaterial color="#7c3aed" wireframe transparent opacity={0.6} />
       </mesh>
+      <lineSegments geometry={synapseGeo}>
+        <lineBasicMaterial
+          vertexColors
+          transparent
+          opacity={filter ? 0.08 : 0.22}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </lineSegments>
       {nodes.map((s) => (
         <Star
           key={s.name}
-          name={s.name}
-          cat={s.cat}
-          pos={s.pos}
+          node={s}
           active={!filter || filter === s.cat}
           hovered={hovered === s.name}
           onHover={onHover}
@@ -117,6 +172,17 @@ function Constellation({ filter, hovered, onHover }: { filter: Cat | null; hover
 export default function Skills() {
   const [filter, setFilter] = useState<Cat | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
+  const low = useLowPower();
+  const viewRef = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(true);
+
+  useEffect(() => {
+    const el = viewRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin: "150px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   return (
     <section id="skills" className="relative flex min-h-screen flex-col items-center justify-center px-5 py-24">
@@ -132,6 +198,7 @@ export default function Skills() {
         <div className="mt-6 flex flex-wrap gap-2">
           <button
             onClick={() => setFilter(null)}
+            aria-pressed={filter === null}
             className={`rounded-full border px-4 py-1.5 font-mono text-xs uppercase tracking-widest transition ${
               filter === null ? "border-white/70 bg-white/15 text-white" : "border-white/20 text-slate-300 hover:border-white/50"
             }`}
@@ -142,6 +209,7 @@ export default function Skills() {
             <button
               key={c.name}
               onClick={() => setFilter(filter === c.name ? null : c.name)}
+              aria-pressed={filter === c.name}
               className="rounded-full border px-4 py-1.5 font-mono text-xs uppercase tracking-widest transition"
               style={{
                 borderColor: filter === c.name ? c.color : "rgba(255,255,255,0.2)",
@@ -155,11 +223,40 @@ export default function Skills() {
           ))}
         </div>
 
-        <div className="relative mt-6 h-[420px] w-full overflow-hidden rounded-3xl border border-cyan-400/20 bg-black/30 shadow-[0_0_60px_rgba(124,58,237,0.15)] backdrop-blur-sm sm:h-[560px]">
-          <Canvas camera={{ position: [0, 0, 10.5], fov: 50 }} dpr={[1, 1.5]}>
-            <Constellation filter={filter} hovered={hovered} onHover={setHovered} />
-          </Canvas>
-        </div>
+        {low ? (
+          // light fallback: grouped chips, no WebGL
+          <div className="mt-6 space-y-5 rounded-3xl border border-cyan-400/20 bg-black/30 p-6 backdrop-blur-sm">
+            {CATS.map((c) => (
+              <div key={c.name}>
+                <p className="font-mono text-xs uppercase tracking-widest" style={{ color: c.color }}>
+                  {c.name}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {SKILLS.filter((s) => s.cat === c.name).map((s) => (
+                    <span
+                      key={s.name}
+                      className="rounded-full border px-3 py-1 font-mono text-xs transition-opacity"
+                      style={{
+                        borderColor: `${c.color}55`,
+                        color: c.color,
+                        background: `${c.color}0d`,
+                        opacity: filter && filter !== c.name ? 0.25 : 1,
+                      }}
+                    >
+                      {s.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div ref={viewRef} className="relative mt-6 h-[420px] w-full overflow-hidden rounded-3xl border border-cyan-400/20 bg-[#05070f]/70 shadow-[0_0_60px_rgba(124,58,237,0.15)] backdrop-blur-sm sm:h-[560px]">
+            <Canvas camera={{ position: [0, 0, 10.5], fov: 50 }} dpr={[1, 1.5]} frameloop={inView ? "always" : "never"}>
+              <Constellation filter={filter} hovered={hovered} onHover={setHovered} />
+            </Canvas>
+          </div>
+        )}
       </div>
     </section>
   );
