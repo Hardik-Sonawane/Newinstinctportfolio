@@ -3,7 +3,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { tm, useThemeColors } from "@/lib/themeColors";
+import { tm, useThemeColors, blend } from "@/lib/themeColors";
 
 type Item = { title: string; by: string; tag: string; group: "Certification" | "Achievement" };
 
@@ -176,7 +176,7 @@ function Card({ item, index, shared, glow, cardScale }: { item: Item; index: num
         <lineBasicMaterial color={color} />
       </lineSegments>
       <sprite position={[0, 0, -0.4]} scale={[7, 5, 1]}>
-        <spriteMaterial map={glow} color={color} transparent opacity={0.55} depthWrite={false} blending={THREE.AdditiveBlending} />
+        <spriteMaterial map={glow} color={color} transparent opacity={0.55} depthWrite={false} blending={blend()} />
       </sprite>
       {/* floating shards in front of the card for parallax depth */}
       <mesh position={[side * -1.9, 1.0, 0.9]}>
