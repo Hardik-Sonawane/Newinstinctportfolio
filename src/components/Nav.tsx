@@ -11,7 +11,7 @@ const LINKS = [
 
 export default function Nav() {
   return (
-    <header className="fixed inset-x-0 top-0 z-40 border-b border-cyan-400/15 bg-[#05070f]/70 backdrop-blur-md">
+    <header className="fixed inset-x-0 top-0 z-40 border-b border-cyan-400/15 bg-[#030006]/70 backdrop-blur-md">
       <nav className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6" aria-label="Main">
         <a href="#top" className="font-mono text-sm font-bold tracking-widest text-cyan-200">
           HS<span className="text-violet-400">.</span>ai
