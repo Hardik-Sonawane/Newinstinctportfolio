@@ -33,8 +33,8 @@ export default function About() {
         </h2>
 
         <Tilt3D max={4} scale={1.01} glare={0.1} className="mt-10" innerClassName="rounded-3xl">
-        <div className="relative overflow-hidden rounded-3xl border border-cyan-400/30 bg-cyan-400/[0.04] p-6 shadow-[0_0_60px_rgba(163,92,255,0.15)] backdrop-blur-md sm:p-10" style={{ transformStyle: "preserve-3d" }}>
-          <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(163,92,255,0.05)_0px,rgba(163,92,255,0.05)_1px,transparent_1px,transparent_4px)]" />
+        <div className="relative overflow-hidden rounded-3xl border border-cyan-400/30 bg-cyan-400/[0.04] p-6 shadow-[0_0_60px_rgb(var(--t-a1-rgb)/0.15)] backdrop-blur-md sm:p-10" style={{ transformStyle: "preserve-3d" }}>
+          <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(0deg,rgb(var(--t-a1-rgb)/0.05)_0px,rgb(var(--t-a1-rgb)/0.05)_1px,transparent_1px,transparent_4px)]" />
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300 to-transparent" />
 
           <div className="relative grid gap-10 md:grid-cols-[1.4fr_1fr]" style={{ transform: "translateZ(30px)", transformStyle: "preserve-3d" }}>
