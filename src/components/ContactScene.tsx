@@ -353,13 +353,13 @@ export default function ContactScene() {
         .cs-card-wrap{will-change:opacity}
         .cs-card{--c:#a35cff;display:flex;align-items:center;gap:12px;min-width:250px;max-width:320px;padding:12px 16px;border-radius:16px;
           border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:linear-gradient(135deg,var(--t-card1,rgba(24,6,52,.92)),var(--t-card2,rgba(5,0,12,.92)));
-          box-shadow:0 0 30px color-mix(in srgb,var(--c) 28%,transparent),inset 0 0 20px rgba(163,92,255,.08);color:#f1e8ff;text-decoration:none;
+          box-shadow:0 0 30px color-mix(in srgb,var(--c) 28%,transparent),inset 0 0 20px rgba(163,92,255,.08);color:var(--t-text,#f1e8ff);text-decoration:none;
           backdrop-filter:blur(6px);transition:transform .2s,box-shadow .2s,border-color .2s;min-height:44px}
         a.cs-card:hover,a.cs-card:focus-visible{transform:scale(1.07);border-color:var(--c);box-shadow:0 0 50px color-mix(in srgb,var(--c) 60%,transparent)}
-        .cs-ico{display:flex;height:40px;width:40px;flex:none;align-items:center;justify-content:center;border-radius:12px;border:1px solid;background:rgba(0,0,0,.4)}
+        .cs-ico{display:flex;height:40px;width:40px;flex:none;align-items:center;justify-content:center;border-radius:12px;border:1px solid;background:rgb(var(--t-bg-rgb,0 0 0)/.4)}
         .cs-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
         .cs-lab{font:600 10px ui-monospace,monospace;letter-spacing:.25em}
-        .cs-val{font:500 13px ui-monospace,monospace;overflow-wrap:anywhere;color:#f1e8ff}
+        .cs-val{font:500 13px ui-monospace,monospace;overflow-wrap:anywhere;color:var(--t-text,#f1e8ff)}
         .cs-static{cursor:default}
         @media (max-width:640px){.cs-card{min-width:176px;max-width:196px;padding:8px 10px;gap:8px}.cs-ico{height:32px;width:32px}.cs-val{font-size:10.5px}.cs-lab{font-size:9px}}
       `}</style>
