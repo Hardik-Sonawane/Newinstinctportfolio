@@ -25,6 +25,7 @@ export default function SmoothScroll() {
           wheelMultiplier: 0.95,
           smoothWheel: true,
           syncTouch: false,
+          autoRaf: true,
           anchors: true,
           // when the Skills 3D galaxy is in "explore" mode its wheel zoom owns the wheel
           prevent: (node: Element) => {
