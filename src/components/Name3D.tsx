@@ -7,6 +7,9 @@ import { tm, useThemeColors } from "@/lib/themeColors";
 import * as THREE from "three";
 
 const FONT = "/1-helvetiker_bold.typeface.json";
+// Drag rotation is limited to 180 degrees total on each axis (90 each way),
+// so the lettering can turn edge-on but its back side is never shown.
+const SPIN_LIMIT = Math.PI / 2;
 
 type Drag = { active: boolean; id: number; x: number; y: number; vy: number; vx: number; px: number; py: number; touch: boolean; reset: boolean; t: number };
 const AXIS_Y = new THREE.Vector3(0, 1, 0);
@@ -14,7 +17,7 @@ const AXIS_X = new THREE.Vector3(1, 0, 0);
 
 /**
  * The name as real extruded 3D lettering. Drag with mouse or finger to spin it
- * a full 360 degrees; it keeps a little momentum, then drifts slowly on its own.
+ * up to 180 degrees; it keeps a little momentum, then drifts slowly on its own.
  */
 function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<Drag> }) {
   useThemeColors();
@@ -23,6 +26,9 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
   const { viewport } = useThree();
   const q = useRef(new THREE.Quaternion());
   const dq = useRef(new THREE.Quaternion());
+  // Scalar yaw/pitch behind the quaternion, so the 180 degree limit is exact.
+  const yaw = useRef(0);
+  const pitch = useRef(0);
 
   const frames = useRef(0);
   const lineRefs = useRef<(THREE.Group | null)[]>([]);
@@ -66,10 +72,13 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
       }
       g.quaternion.copy(saved);
     }
-    // Free trackball rotation: every drag turns the name around the screen's
-    // vertical and horizontal axes, with no angle limit and no snap-back.
+    // Trackball rotation with a hard 180 degree limit: every drag turns the
+    // name around the screen's vertical and horizontal axes until it is
+    // edge-on, then stops; hitting the limit eats the fling in that direction.
     const K = 1;
     if (d.reset) {
+      yaw.current = 0;
+      pitch.current = 0;
       q.current.identity();
       d.vx = 0;
       d.vy = 0;
@@ -93,9 +102,15 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
       if (Math.abs(d.vy) < 0.0002) d.vy = 0;
     }
     if (ax !== 0 || ay !== 0) {
-      dq.current.setFromAxisAngle(AXIS_Y, ax);
-      q.current.premultiply(dq.current);
-      dq.current.setFromAxisAngle(AXIS_X, ay);
+      const newYaw = THREE.MathUtils.clamp(yaw.current + ax, -SPIN_LIMIT, SPIN_LIMIT);
+      const newPitch = THREE.MathUtils.clamp(pitch.current + ay, -SPIN_LIMIT, SPIN_LIMIT);
+      if (newYaw !== yaw.current + ax) d.vx = 0;
+      if (newPitch !== pitch.current + ay) d.vy = 0;
+      yaw.current = newYaw;
+      pitch.current = newPitch;
+      dq.current.setFromAxisAngle(AXIS_Y, yaw.current);
+      q.current.copy(dq.current);
+      dq.current.setFromAxisAngle(AXIS_X, pitch.current);
       q.current.premultiply(dq.current);
       q.current.normalize();
     }
@@ -170,7 +185,7 @@ export default function Name3D() {
       className="pointer-events-auto relative mt-2 w-full max-w-5xl cursor-grab select-none active:cursor-grabbing"
       style={{
         height: narrow ? "min(52vw, 260px)" : "clamp(150px, 20vw, 260px)",
-        // Dragging here spins the name freely in any direction.
+        // Dragging here spins the name up to 180 degrees.
         touchAction: "none",
       }}
       onDoubleClick={() => { drag.current.reset = true; }}
