@@ -3,6 +3,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { tm, useThemeColors } from "@/lib/themeColors";
 
 type Item = { title: string; by: string; tag: string; group: "Certification" | "Achievement" };
 
@@ -48,8 +49,8 @@ function makeCardTexture(item: Item, index: number, color: string) {
   c.height = H;
   const g = c.getContext("2d")!;
   const bg = g.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#090314");
-  bg.addColorStop(1, "#1c0a3d");
+  bg.addColorStop(0, tm("#090314"));
+  bg.addColorStop(1, tm("#1c0a3d"));
   g.fillStyle = bg;
   g.fillRect(0, 0, W, H);
   // grid lines
@@ -105,7 +106,7 @@ function makeCardTexture(item: Item, index: number, color: string) {
   g.font = "bold 60px Arial, Helvetica, sans-serif";
   const used = wrap(g, item.title, 56, 340, W - 112, 70, 3);
   // by
-  g.fillStyle = "#b4c0d6";
+  g.fillStyle = tm("#b4c0d6");
   g.font = "38px Arial, Helvetica, sans-serif";
   wrap(g, item.by, 56, 340 + used * 70 + 22, W - 112, 50, 3);
   const t = new THREE.CanvasTexture(c);
@@ -139,7 +140,8 @@ function stepProgress(p: number) {
 type Shared = { progress: number };
 
 function Card({ item, index, shared, glow, cardScale }: { item: Item; index: number; shared: Shared; glow: THREE.Texture; cardScale: number }) {
-  const color = item.group === "Certification" ? CYAN : VIOLET;
+  const thc = useThemeColors();
+  const color = item.group === "Certification" ? tm(CYAN) : tm(VIOLET);
   const group = useRef<THREE.Group>(null);
   const aspect = useThree((s) => s.size.width / s.size.height);
   const tex = useMemo(() => makeCardTexture(item, index, color), [item, index, color]);
@@ -164,7 +166,7 @@ function Card({ item, index, shared, glow, cardScale }: { item: Item; index: num
     <group ref={group}>
       <mesh>
         <boxGeometry args={[3.2, 2, 0.16]} />
-        <meshBasicMaterial color="#080312" />
+        <meshBasicMaterial color={tm("#080312")} />
       </mesh>
       <mesh position={[0, 0, 0.085]}>
         <planeGeometry args={[3.2, 2]} />
@@ -183,13 +185,14 @@ function Card({ item, index, shared, glow, cardScale }: { item: Item; index: num
       </mesh>
       <mesh position={[side * 1.9, -0.9, 1.3]}>
         <icosahedronGeometry args={[0.12, 0]} />
-        <meshBasicMaterial color="#e879f9" wireframe />
+        <meshBasicMaterial color={tm("#e879f9")} wireframe />
       </mesh>
     </group>
   );
 }
 
 function Rings({ shared }: { shared: Shared }) {
+  const thc = useThemeColors();
   const refs = useRef<(THREE.Mesh | null)[]>([]);
   const count = N * 2;
   useFrame((_, dt) => {
@@ -211,7 +214,7 @@ function Rings({ shared }: { shared: Shared }) {
           position={[0, 0, -i * (SPACING / 2) + 2]}
         >
           <torusGeometry args={[6.5 + (i % 3) * 0.8, 0.025, 6, 64]} />
-          <meshBasicMaterial color={i % 2 ? VIOLET : CYAN} transparent opacity={0.7} />
+          <meshBasicMaterial color={i % 2 ? tm(VIOLET) : tm(CYAN)} transparent opacity={0.7} />
         </mesh>
       ))}
     </>
@@ -219,10 +222,11 @@ function Rings({ shared }: { shared: Shared }) {
 }
 
 function Stars({ count }: { count: number }) {
+  const thc = useThemeColors();
   const geo = useMemo(() => {
     const pos = new Float32Array(count * 3);
     const col = new Float32Array(count * 3);
-    const pal = [new THREE.Color(CYAN), new THREE.Color(VIOLET), new THREE.Color("#ffffff"), new THREE.Color("#e879f9")];
+    const pal = [new THREE.Color(tm(CYAN)), new THREE.Color(tm(VIOLET)), new THREE.Color("#ffffff"), new THREE.Color(tm("#e879f9"))];
     for (let i = 0; i < count; i++) {
       pos[i * 3] = (Math.random() - 0.5) * 30;
       pos[i * 3 + 1] = (Math.random() - 0.5) * 16;
@@ -234,7 +238,7 @@ function Stars({ count }: { count: number }) {
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     g.setAttribute("color", new THREE.BufferAttribute(col, 3));
     return g;
-  }, [count]);
+  }, [count, thc.a1, thc.a2, thc.a4]);
   return (
     <points geometry={geo}>
       <pointsMaterial size={0.07} vertexColors transparent opacity={0.9} sizeAttenuation depthWrite={false} />
@@ -243,13 +247,14 @@ function Stars({ count }: { count: number }) {
 }
 
 function Floor() {
+  const thc = useThemeColors();
   const grid = useMemo(() => {
-    const g = new THREE.GridHelper(80, 80, CYAN, "#4c1d95");
+    const g = new THREE.GridHelper(80, 80, tm(CYAN), tm("#4c1d95"));
     const m = g.material as THREE.Material;
     m.transparent = true;
     m.opacity = 0.35;
     return g;
-  }, []);
+  }, [thc.a1, thc.deep]);
   return <primitive object={grid} position={[0, -2.8, -N * SPACING * 0.5]} scale={[1, 1, 1]} />;
 }
 
@@ -279,6 +284,7 @@ function Rig({ shared }: { shared: Shared }) {
 }
 
 function Scene({ shared, onIndex }: { shared: Shared; onIndex: (i: number) => void }) {
+  const thc = useThemeColors();
   const aspect = useThree((s) => s.size.width / s.size.height);
   const glow = useMemo(() => makeGlow(), []);
   const last = useRef(-1);
@@ -293,8 +299,8 @@ function Scene({ shared, onIndex }: { shared: Shared; onIndex: (i: number) => vo
   });
   return (
     <>
-      <color attach="background" args={["#030006"]} />
-      <fog attach="fog" args={["#030006", 6, 26]} />
+      <color attach="background" args={[tm("#030006")]} />
+      <fog attach="fog" args={[tm("#030006"), 6, 26]} />
       <Rig shared={shared} />
       <Stars count={stars} />
       <Floor />
@@ -307,6 +313,7 @@ function Scene({ shared, onIndex }: { shared: Shared; onIndex: (i: number) => vo
 }
 
 export default function Credentials() {
+  const thc = useThemeColors();
   const sectionRef = useRef<HTMLElement>(null);
   const shared = useRef<Shared>({ progress: 0 }).current;
   const [active, setActive] = useState(0);
@@ -342,7 +349,7 @@ export default function Credentials() {
   const cur = ITEMS[active];
   return (
     <section id="credentials" ref={sectionRef} className="relative" style={{ height: `${N * 90 + 100}vh` }}>
-      <div className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#030006]">
+      <div className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[color:var(--t-bg)]">
         {gl && (
           <div className="absolute inset-0" aria-hidden="true">
             <Canvas
@@ -350,7 +357,7 @@ export default function Credentials() {
               dpr={[1, 1.5]}
               camera={{ fov: 58, position: [0, 0.3, DIST], near: 0.1, far: 60 }}
               gl={{ antialias: true, powerPreference: "high-performance" }}
-              onCreated={({ gl: r }) => r.setClearColor("#030006")}
+              onCreated={({ gl: r }) => r.setClearColor(tm("#030006"))}
             >
               <Scene shared={shared} onIndex={setActive} />
             </Canvas>
@@ -364,8 +371,8 @@ export default function Credentials() {
             </li>
           ))}
         </ul>
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#030006] via-[#030006]/70 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#030006] to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[color:var(--t-bg)] via-[color:var(--t-bg)]/70 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[color:var(--t-bg)] to-transparent" />
         <div className="pointer-events-none absolute inset-x-0 top-0 px-5 pt-20 sm:pt-24">
           <div className="mx-auto max-w-5xl">
             <p className="font-mono text-xs uppercase tracking-[0.4em] text-cyan-300/80">{"// 05 · Credentials"}</p>
@@ -386,12 +393,12 @@ export default function Credentials() {
               ))}
             </div>
             <div className="flex items-center gap-3">
-              <span className="font-mono text-[11px] uppercase tracking-widest" style={{ color: cur.group === "Certification" ? CYAN : VIOLET }}>
+              <span className="font-mono text-[11px] uppercase tracking-widest" style={{ color: cur.group === "Certification" ? tm(CYAN) : tm(VIOLET) }}>
                 {String(active + 1).padStart(2, "0")} / {String(N).padStart(2, "0")}
               </span>
               <div className="flex gap-1.5" aria-hidden="true">
                 {ITEMS.map((_, i) => (
-                  <span key={i} className="h-1.5 rounded-full transition-all" style={{ width: i === active ? 22 : 6, background: i === active ? CYAN : "#334155" }} />
+                  <span key={i} className="h-1.5 rounded-full transition-all" style={{ width: i === active ? 22 : 6, background: i === active ? tm(CYAN) : "#334155" }} />
                 ))}
               </div>
             </div>
