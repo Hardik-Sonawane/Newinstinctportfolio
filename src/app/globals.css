@@ -5,8 +5,8 @@ html {
 }
 
 :root {
-  --background: #05070f;
-  --foreground: #e6f6ff;
+  --background: #030006;
+  --foreground: #f1e8ff;
 }
 
 @theme inline {
@@ -18,8 +18,8 @@ html {
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #030006;
+    --foreground: #f1e8ff;
   }
 }
 
@@ -31,12 +31,12 @@ body {
 }
 
 ::selection {
-  background: rgba(34, 211, 238, 0.35);
+  background: rgba(163,92,255, 0.35);
   color: #ffffff;
 }
 
 :focus-visible {
-  outline: 2px solid #22d3ee;
+  outline: 2px solid #a35cff;
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -62,4 +62,19 @@ body {
 @keyframes nameFloat {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-8px); }
+}
+
+/* Dark galaxy palette: midnight black + electric deep purple */
+@theme {
+  --color-cyan-100: #efe0ff;
+  --color-cyan-200: #e0c8ff;
+  --color-cyan-300: #c79bff;
+  --color-cyan-400: #a35cff;
+  --color-cyan-500: #8b2cf5;
+  --color-violet-200: #f0c4ff;
+  --color-violet-300: #e08fff;
+  --color-violet-400: #c04dff;
+  --color-violet-500: #9d1fe0;
+  --color-emerald-300: #b9a2ff;
+  --color-slate-300: #c9bfe0;
 }
