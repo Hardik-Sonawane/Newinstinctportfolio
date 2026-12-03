@@ -122,7 +122,7 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
                 {txt}
                 <meshPhysicalMaterial
                   attach="material-0"
-                  color="#22e6ff"
+                  color="#a35cff"
                   emissive="#06b6d4"
                   emissiveIntensity={0.7}
                   metalness={0.3}
@@ -214,12 +214,12 @@ export default function Name3D() {
         style={{ touchAction: "none", background: "transparent" }}
       >
         <ambientLight intensity={0.5} />
-        <directionalLight position={[4, 5, 6]} intensity={2.2} color="#e0fbff" />
-        <pointLight position={[-6, -2, 4]} intensity={40} color="#a78bfa" />
-        <pointLight position={[6, 2, -3]} intensity={30} color="#22d3ee" />
+        <directionalLight position={[4, 5, 6]} intensity={2.2} color="#f3eaff" />
+        <pointLight position={[-6, -2, 4]} intensity={40} color="#c45cff" />
+        <pointLight position={[6, 2, -3]} intensity={30} color="#a35cff" />
         <Suspense fallback={null}>
           <Environment resolution={128}>
-            <Lightformer form="rect" intensity={4} color="#9be7ff" position={[0, 4, 4]} scale={[10, 3, 1]} />
+            <Lightformer form="rect" intensity={4} color="#c9a2ff" position={[0, 4, 4]} scale={[10, 3, 1]} />
             <Lightformer form="rect" intensity={3} color="#c4b5fd" position={[-5, 0, 3]} scale={[3, 6, 1]} />
             <Lightformer form="rect" intensity={2} color="#ffffff" position={[5, -2, 3]} scale={[3, 4, 1]} />
           </Environment>
