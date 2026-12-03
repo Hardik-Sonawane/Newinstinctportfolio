@@ -78,3 +78,18 @@ body {
   --color-emerald-300: #b9a2ff;
   --color-slate-300: #c9bfe0;
 }
+
+/* Theme tokens (3D scenes read these; a second theme only has to override them) */
+:root {
+  --t-bg: #030006;
+  --t-a1: #a35cff;
+  --t-a2: #c45cff;
+  --t-a3: #7c5cff;
+  --t-a4: #e879f9;
+  --t-core: #8b2cf5;
+  --t-light: #c79bff;
+  --t-star: #d9b8ff;
+  --t-glow: #3b1580;
+  --t-card1: rgba(24, 6, 52, 0.92);
+  --t-card2: rgba(5, 0, 12, 0.92);
+}
