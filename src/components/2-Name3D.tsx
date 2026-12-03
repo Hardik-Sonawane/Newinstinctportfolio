@@ -1,0 +1,211 @@
+"use client";
+
+import { Suspense, useEffect, useRef, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Environment, Lightformer, Text3D } from "@react-three/drei";
+import * as THREE from "three";
+
+const FONT = "/1-helvetiker_bold.typeface.json";
+
+type Drag = { active: boolean; id: number; x: number; y: number; vy: number; vx: number; px: number; py: number; touch: boolean };
+
+/**
+ * The name as real extruded 3D lettering. Drag with mouse or finger to spin it
+ * a full 360 degrees; it keeps a little momentum, then drifts slowly on its own.
+ */
+function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<Drag> }) {
+  const spin = useRef<THREE.Group>(null);
+  const fit = useRef<THREE.Group>(null);
+  const { viewport } = useThree();
+  const rotY = useRef(0);
+  const rotX = useRef(0);
+  const idle = useRef(0);
+
+  const frames = useRef(0);
+  const lineRefs = useRef<(THREE.Group | null)[]>([]);
+  const lastKey = useRef("");
+  const key = `${viewport.width.toFixed(2)}x${viewport.height.toFixed(2)}:${lines.join("|")}`;
+  if (key !== lastKey.current) {
+    lastKey.current = key;
+    frames.current = 0;
+  }
+
+  useFrame((state, dt) => {
+    const g = spin.current;
+    if (!g) return;
+    const d = drag.current;
+    // Centre each line and fit the lettering to the box once the font has loaded.
+    const f = fit.current;
+    if (f && frames.current < 90) {
+      frames.current++;
+      const ry = g.rotation.y;
+      const rx = g.rotation.x;
+      g.rotation.set(0, 0, 0);
+      f.scale.setScalar(1);
+      g.updateMatrixWorld(true);
+      let ok = lineRefs.current.length === lines.length;
+      const gap = 1.35;
+      lineRefs.current.forEach((lg, i) => {
+        if (!lg) { ok = false; return; }
+        lg.position.set(0, 0, 0);
+        lg.updateMatrixWorld(true);
+        const lb = new THREE.Box3().setFromObject(lg);
+        if (lb.isEmpty()) { ok = false; return; }
+        const c = lb.getCenter(new THREE.Vector3());
+        lg.position.set(-c.x, (lines.length - 1) * gap * 0.5 - i * gap - c.y, 0);
+      });
+      f.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(f);
+      const w = box.max.x - box.min.x;
+      const h = box.max.y - box.min.y;
+      if (ok && w > 0.5 && h > 0.1) {
+        f.scale.setScalar(Math.min((viewport.width * 0.8) / w, (viewport.height * 0.75) / h));
+        frames.current = 90;
+      }
+      g.rotation.set(rx, ry, 0);
+    }
+    if (d.active) {
+      idle.current = 0;
+      rotY.current += d.px;
+      rotX.current = Math.max(-0.9, Math.min(0.9, rotX.current + d.py));
+      d.px = 0;
+      d.py = 0;
+    } else {
+      idle.current += dt;
+      // momentum
+      rotY.current += d.vx;
+      rotX.current = Math.max(-0.9, Math.min(0.9, rotX.current + d.vy));
+      d.vx *= 0.93;
+      d.vy *= 0.93;
+      // after a pause, ease the tilt back and drift slowly
+      if (idle.current > 2.5) {
+        rotX.current += (0 - rotX.current) * 0.03;
+        const home = Math.round(rotY.current / (Math.PI * 2)) * Math.PI * 2;
+        rotY.current += (home - rotY.current) * 0.03;
+      }
+    }
+    const t = state.clock.elapsedTime;
+    g.rotation.y = rotY.current + Math.sin(t * 0.6) * 0.18;
+    g.rotation.x = rotX.current + Math.sin(t * 0.8) * 0.02;
+    g.position.y = Math.sin(t * 0.9) * 0.04;
+  });
+
+  return (
+    <group ref={spin}>
+      <group ref={fit}>
+        <group>
+          {lines.map((txt, i) => (
+            <group key={txt} ref={(el) => { lineRefs.current[i] = el; }}>
+              <Text3D
+                font={FONT}
+                size={1}
+                height={0.34}
+                curveSegments={10}
+                bevelEnabled
+                bevelSize={0.022}
+                bevelThickness={0.045}
+                bevelSegments={4}
+                letterSpacing={0.03}
+              >
+                {txt}
+                <meshPhysicalMaterial
+                  attach="material-0"
+                  color="#22e6ff"
+                  emissive="#06b6d4"
+                  emissiveIntensity={0.7}
+                  metalness={0.3}
+                  roughness={0.18}
+                  clearcoat={1}
+                  clearcoatRoughness={0.08}
+                />
+                <meshPhysicalMaterial
+                  attach="material-1"
+                  color="#a855f7"
+                  emissive="#6d28d9"
+                  emissiveIntensity={0.45}
+                  metalness={0.6}
+                  roughness={0.25}
+                  clearcoat={1}
+                />
+              </Text3D>
+            </group>
+          ))}
+        </group>
+      </group>
+    </group>
+  );
+}
+
+export default function Name3D() {
+  const [narrow, setNarrow] = useState(false);
+  const drag = useRef<Drag>({ active: false, id: -1, x: 0, y: 0, vy: 0, vx: 0, px: 0, py: 0, touch: false });
+  const wrap = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const on = () => setNarrow(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+
+  return (
+    <div
+      ref={wrap}
+      className="pointer-events-auto relative mt-2 w-full max-w-5xl cursor-grab select-none active:cursor-grabbing"
+      style={{
+        height: narrow ? "min(52vw, 260px)" : "clamp(150px, 20vw, 260px)",
+        // Vertical swipes scroll the page; horizontal drags spin the name.
+        touchAction: "pan-y",
+      }}
+      role="img"
+      aria-label="Hardik Sonawane, drag to rotate"
+      onPointerDown={(e) => {
+        const d = drag.current;
+        d.active = true;
+        d.id = e.pointerId;
+        d.x = e.clientX;
+        d.y = e.clientY;
+        d.vx = 0;
+        d.vy = 0;
+        d.touch = e.pointerType === "touch";
+        (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d.active || e.pointerId !== d.id) return;
+        const dx = e.clientX - d.x;
+        const dy = e.clientY - d.y;
+        d.x = e.clientX;
+        d.y = e.clientY;
+        d.vx = dx * 0.012;
+        d.vy = d.touch ? 0 : dy * 0.006;
+        d.px += d.vx;
+        d.py += d.vy;
+      }}
+      onPointerUp={() => { drag.current.active = false; }}
+      onPointerCancel={() => { drag.current.active = false; }}
+    >
+      <h1 className="sr-only">Hardik Sonawane</h1>
+      <Canvas
+        camera={{ position: [0, 0, 30], fov: 13 }}
+        dpr={[1, 2]}
+        gl={{ antialias: true, alpha: true }}
+        style={{ touchAction: "pan-y", background: "transparent" }}
+      >
+        <ambientLight intensity={0.5} />
+        <directionalLight position={[4, 5, 6]} intensity={2.2} color="#e0fbff" />
+        <pointLight position={[-6, -2, 4]} intensity={40} color="#a78bfa" />
+        <pointLight position={[6, 2, -3]} intensity={30} color="#22d3ee" />
+        <Suspense fallback={null}>
+          <Environment resolution={128}>
+            <Lightformer form="rect" intensity={4} color="#9be7ff" position={[0, 4, 4]} scale={[10, 3, 1]} />
+            <Lightformer form="rect" intensity={3} color="#c4b5fd" position={[-5, 0, 3]} scale={[3, 6, 1]} />
+            <Lightformer form="rect" intensity={2} color="#ffffff" position={[5, -2, 3]} scale={[3, 4, 1]} />
+          </Environment>
+          <Name drag={drag} lines={narrow ? ["HARDIK", "SONAWANE"] : ["HARDIK SONAWANE"]} />
+        </Suspense>
+      </Canvas>
+    </div>
+  );
+}
