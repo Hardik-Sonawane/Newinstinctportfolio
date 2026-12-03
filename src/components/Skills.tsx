@@ -4,15 +4,16 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, OrbitControls, Stars } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { tm, useThemeColors } from "@/lib/themeColors";
 import * as THREE from "three";
 
 type Cat = "AI/ML" | "Web" | "Data" | "Tools";
 
 const CATS: { name: Cat; color: string }[] = [
-  { name: "AI/ML", color: "#a35cff" },
-  { name: "Web", color: "#c45cff" },
-  { name: "Data", color: "#7c5cff" },
-  { name: "Tools", color: "#e879f9" },
+  { name: "AI/ML", get color() { return tm("#a35cff"); } },
+  { name: "Web", get color() { return tm("#c45cff"); } },
+  { name: "Data", get color() { return tm("#7c5cff"); } },
+  { name: "Tools", get color() { return tm("#e879f9"); } },
 ];
 
 const SKILLS: { name: string; cat: Cat }[] = [
@@ -38,12 +39,12 @@ const SKILLS: { name: string; cat: Cat }[] = [
 ];
 
 const BARS = [
-  { name: "Python & AI/ML", pct: 85, color: "#a35cff" },
-  { name: "Computer Vision (OpenCV)", pct: 80, color: "#c45cff" },
-  { name: "Data Science & EDA", pct: 80, color: "#7c5cff" },
-  { name: "Web Development", pct: 78, color: "#e879f9" },
-  { name: "Deep Learning (TensorFlow)", pct: 75, color: "#a35cff" },
-  { name: "Flask / Node.js APIs", pct: 70, color: "#c45cff" },
+  { name: "Python & AI/ML", pct: 85, get color() { return tm("#a35cff"); } },
+  { name: "Computer Vision (OpenCV)", pct: 80, get color() { return tm("#c45cff"); } },
+  { name: "Data Science & EDA", pct: 80, get color() { return tm("#7c5cff"); } },
+  { name: "Web Development", pct: 78, get color() { return tm("#e879f9"); } },
+  { name: "Deep Learning (TensorFlow)", pct: 75, get color() { return tm("#a35cff"); } },
+  { name: "Flask / Node.js APIs", pct: 70, get color() { return tm("#c45cff"); } },
 ];
 
 const colorOf = (c: Cat) => CATS.find((x) => x.name === c)!.color;
@@ -353,13 +354,10 @@ function Planet({ look, id, radius, speed, phase, tilt, size, color, label, sub,
 
 function Galaxy({ count }: { count: number }) {
   const ref = useRef<THREE.Points>(null);
-  const { positions, colors } = useMemo(() => {
+  const thc = useThemeColors();
+  const { positions, ks } = useMemo(() => {
     const p = new Float32Array(count * 3);
-    const c = new Float32Array(count * 3);
-    const inner = new THREE.Color("#fde68a");
-    const mid = new THREE.Color("#c45cff");
-    const outer = new THREE.Color("#a35cff");
-    const col = new THREE.Color();
+    const kk = new Float32Array(count);
     for (let i = 0; i < count; i++) {
       const r = Math.pow(Math.random(), 0.7) * 26 + 1;
       const arm = (i % 3) * ((Math.PI * 2) / 3);
@@ -368,12 +366,23 @@ function Galaxy({ count }: { count: number }) {
       p[i * 3] = Math.cos(arm + spin) * r + rnd();
       p[i * 3 + 1] = rnd() * 0.5 - 1.5;
       p[i * 3 + 2] = Math.sin(arm + spin) * r + rnd();
-      const k = r / 27;
+      kk[i] = r / 27;
+    }
+    return { positions: p, ks: kk };
+  }, [count]);
+  const colors = useMemo(() => {
+    const c = new Float32Array(count * 3);
+    const inner = new THREE.Color("#fde68a");
+    const mid = new THREE.Color(thc.a2);
+    const outer = new THREE.Color(thc.a1);
+    const col = new THREE.Color();
+    for (let i = 0; i < count; i++) {
+      const k = ks[i];
       col.copy(inner).lerp(mid, Math.min(1, k * 1.6)).lerp(outer, Math.max(0, k * 1.6 - 0.6));
       c.set([col.r, col.g, col.b], i * 3);
     }
-    return { positions: p, colors: c };
-  }, [count]);
+    return c;
+  }, [count, ks, thc.a1, thc.a2]);
   useFrame((_, dt) => { if (ref.current) ref.current.rotation.y += dt * 0.015; });
   return (
     <points ref={ref}>
@@ -387,6 +396,7 @@ function Galaxy({ count }: { count: number }) {
 }
 
 function Scene({ filter, shared, active, fine, onPick, portrait, count, locked }: {locked: boolean;  filter: Cat | null; shared: Shared; active: boolean; fine: boolean; onPick: (s: Sel) => void; portrait: boolean; count: number }) {
+  useThemeColors();
   const controls = useRef<OrbitControlsImpl>(null);
   const { camera } = useThree();
   const home = useMemo(() => (portrait ? new THREE.Vector3(0, 21, 28) : new THREE.Vector3(0, 9, 20)), [portrait]);
@@ -520,6 +530,7 @@ function Scene({ filter, shared, active, fine, onPick, portrait, count, locked }
 }
 
 export default function Skills() {
+  useThemeColors();
   const [filter, setFilter] = useState<Cat | null>(null);
   const [sel, setSel] = useState<Sel>(null);
   const [active, setActive] = useState(false);
@@ -568,7 +579,7 @@ export default function Skills() {
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-0"
         style={{
-          background: "radial-gradient(ellipse 70% 50% at 25% 60%, rgba(76,29,149,0.22), transparent 70%), radial-gradient(ellipse 60% 45% at 80% 35%, rgba(40,10,80,0.25), transparent 70%), #02030a",
+          background: "radial-gradient(ellipse 70% 50% at 25% 60%, rgb(var(--t-deep-rgb)/0.22), transparent 70%), radial-gradient(ellipse 60% 45% at 80% 35%, rgb(var(--t-deep2-rgb)/0.25), transparent 70%), var(--t-sky)",
           WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%)",
           maskImage: "linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%)",
         }}
