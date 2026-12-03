@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
+import { tm, useThemeColors } from "@/lib/themeColors";
 import * as THREE from "three";
 
 
@@ -18,21 +19,10 @@ function readPal(): Pal {
   }
   return out;
 }
-/** Reads theme colours from CSS variables and follows theme changes (data-theme, class or style on <html>). */
+/** Theme colours, animated through the shared theme store (follows data-theme changes). */
 function usePal(): Pal {
-  const [pal, setPal] = useState<Pal>(FALLBACK);
-  useEffect(() => {
-    const update = () => setPal(readPal());
-    update();
-    const mo = new MutationObserver(update);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
-    window.addEventListener("themechange", update);
-    return () => {
-      mo.disconnect();
-      window.removeEventListener("themechange", update);
-    };
-  }, []);
-  return pal;
+  const t = useThemeColors();
+  return { a1: t.a1, a2: t.a2, a3: t.a3, a4: t.a4, core: t.core, light: t.light, star: t.star, glow: t.glow };
 }
 
 type Node = {
@@ -95,7 +85,7 @@ function Core({ pal }: { pal: Pal }) {
     <group>
       <mesh ref={inner}>
         <icosahedronGeometry args={[0.55, 3]} />
-        <meshStandardMaterial color="#0a0010" emissive={pal.core} emissiveIntensity={1.6} roughness={0.25} metalness={0.4} />
+        <meshStandardMaterial color={tm("#0a0010")} emissive={pal.core} emissiveIntensity={1.6} roughness={0.25} metalness={0.4} />
       </mesh>
       <mesh ref={wire}>
         <icosahedronGeometry args={[0.85, 1]} />
