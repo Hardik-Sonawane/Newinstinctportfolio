@@ -3,7 +3,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { tm, useThemeColors, blend } from "@/lib/themeColors";
+import { tm, useThemeColors, blend, isLight } from "@/lib/themeColors";
 
 type Item = { title: string; by: string; tag: string; group: "Certification" | "Achievement" };
 
@@ -102,7 +102,7 @@ function makeCardTexture(item: Item, index: number, color: string) {
   g.fillStyle = color;
   g.fillText(item.tag.toUpperCase(), W - 56 - tw + 28, 110);
   // title
-  g.fillStyle = "#ffffff";
+  g.fillStyle = isLight() ? tm("#f1e8ff") : "#ffffff";
   g.font = "bold 60px Arial, Helvetica, sans-serif";
   const used = wrap(g, item.title, 56, 340, W - 112, 70, 3);
   // by
