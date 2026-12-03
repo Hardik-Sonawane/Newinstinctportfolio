@@ -4,7 +4,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, OrbitControls, Stars } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { tm, useThemeColors, blend } from "@/lib/themeColors";
+import { tm, useThemeColors, blend, isLight } from "@/lib/themeColors";
 import * as THREE from "three";
 
 type Cat = "AI/ML" | "Web" | "Data" | "Tools";
@@ -610,7 +610,7 @@ export default function Skills() {
               className="inline-flex min-h-[44px] items-center rounded-full border px-4 py-1.5 font-mono text-xs uppercase tracking-widest transition"
               style={{
                 borderColor: filter === c.name ? c.color : "rgba(255,255,255,0.2)",
-                color: filter === c.name ? "#fff" : c.color,
+                color: filter === c.name ? (isLight() ? tm("#f1e8ff") : "#fff") : isLight() ? `color-mix(in srgb, ${c.color} 45%, #000)` : c.color,
                 background: filter === c.name ? `${c.color}33` : "transparent",
                 boxShadow: filter === c.name ? `0 0 18px ${c.color}66` : "none",
               }}
