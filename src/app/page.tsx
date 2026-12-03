@@ -9,6 +9,7 @@ import Credentials from "@/components/Credentials";
 import Nav from "@/components/Nav";
 import IntroGalaxy from "@/components/IntroGalaxy";
 import NeuronCursor from "@/components/NeuronCursor";
+import ScrollFly, { Fly } from "@/components/ScrollFly";
 
 const NeuralCore = dynamic(() => import("@/components/NeuralCore"));
 
@@ -27,12 +28,13 @@ export default function Home() {
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,var(--t-bg)_100%)]" />
       <IntroGalaxy />
       <NeuronCursor />
+      <ScrollFly />
       <Nav />
       <div id="top" className="relative z-10">
         <Hero />
-        <About />
+        <Fly><About /></Fly>
         <Skills />
-        <Projects />
+        <Fly><Projects /></Fly>
         <Experience />
         <Credentials />
         <Contact />
