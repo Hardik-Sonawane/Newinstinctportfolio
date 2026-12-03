@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Tilt3D from "./Tilt3D";
+
+const ContactScene = dynamic(() => import("./ContactScene"), { ssr: false });
 
 type TermLine = {
   kind: "cmd" | "out";
@@ -26,6 +29,10 @@ export default function Contact() {
   const ref = useRef<HTMLElement>(null);
   const [shown, setShown] = useState(0);
   const started = useRef(false);
+  const [low, setLow] = useState(false);
+  useEffect(() => {
+    setLow(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
 
   useEffect(() => {
     const el = ref.current;
@@ -61,7 +68,9 @@ export default function Contact() {
           Open a <span className="bg-gradient-to-r from-cyan-300 to-violet-400 bg-clip-text text-transparent">channel</span> to the verse
         </h2>
 
-        <Tilt3D max={5} scale={1.01} glare={0.12} className="mt-10" innerClassName="rounded-2xl">
+        {!low && <div className="mt-10"><ContactScene /></div>}
+
+        {low && <Tilt3D max={5} scale={1.01} glare={0.12} className="mt-10" innerClassName="rounded-2xl">
         <div className="relative overflow-hidden rounded-2xl border border-cyan-400/30 bg-[#030006]/85 shadow-[0_0_70px_rgba(163,92,255,0.16)] backdrop-blur-md" style={{ transformStyle: "preserve-3d" }}>
           <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(163,92,255,0.045)_0px,rgba(163,92,255,0.045)_1px,transparent_1px,transparent_4px)]" />
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300 to-transparent" />
@@ -117,7 +126,7 @@ export default function Contact() {
             )}
           </div>
         </div>
-        </Tilt3D>
+        </Tilt3D>}
 
         <div className="mt-8 flex flex-col items-center gap-4">
           <p className="max-w-xl text-center text-sm text-slate-300/90 sm:text-base">
