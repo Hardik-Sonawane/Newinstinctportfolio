@@ -5,8 +5,8 @@ html {
 }
 
 :root {
-  --background: #030006;
-  --foreground: #f1e8ff;
+  --background: var(--t-bg);
+  --foreground: var(--t-text);
 }
 
 @theme inline {
@@ -18,8 +18,8 @@ html {
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #030006;
-    --foreground: #f1e8ff;
+    --background: var(--t-bg);
+    --foreground: var(--t-text);
   }
 }
 
@@ -31,12 +31,12 @@ body {
 }
 
 ::selection {
-  background: rgba(163,92,255, 0.35);
+  background: rgb(var(--t-a1-rgb)/0.35);
   color: #ffffff;
 }
 
 :focus-visible {
-  outline: 2px solid #a35cff;
+  outline: 2px solid var(--t-a1);
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -68,9 +68,9 @@ body {
 @theme {
   --color-cyan-100: #efe0ff;
   --color-cyan-200: #e0c8ff;
-  --color-cyan-300: #c79bff;
-  --color-cyan-400: #a35cff;
-  --color-cyan-500: #8b2cf5;
+  --color-cyan-300: var(--t-light);
+  --color-cyan-400: var(--t-a1);
+  --color-cyan-500: var(--t-core);
   --color-violet-200: #f0c4ff;
   --color-violet-300: #e08fff;
   --color-violet-400: #c04dff;
@@ -79,17 +79,100 @@ body {
   --color-slate-300: #c9bfe0;
 }
 
-/* Theme tokens (3D scenes read these; a second theme only has to override them) */
+/* Theme tokens. Dark (default) is the purple galaxy. Cherry Cola overrides them under [data-theme="cherry"]. */
 :root {
   --t-bg: #030006;
+  --t-bg2: #07030f;
+  --t-sky: #02030a;
+  --t-text: #f1e8ff;
+  --t-on: #030006;
   --t-a1: #a35cff;
   --t-a2: #c45cff;
   --t-a3: #7c5cff;
   --t-a4: #e879f9;
+  --t-a3b: #7c3aed;
+  --t-a2b: #a855f7;
   --t-core: #8b2cf5;
   --t-light: #c79bff;
   --t-star: #d9b8ff;
   --t-glow: #3b1580;
+  --t-deep: #4c1d95;
+  --t-deep2: #6d28d9;
+  --t-emis: #06b6d4;
+  --t-lf1: #f3eaff;
+  --t-lf2: #c9a2ff;
+  --t-lf3: #c4b5fd;
+  --t-ink1: #090314;
+  --t-ink2: #1c0a3d;
+  --t-ink3: #080312;
+  --t-ink4: #0a0010;
+  --t-mute: #b4c0d6;
+  --t-a1-rgb: 163 92 255;
+  --t-a2-rgb: 196 92 255;
+  --t-a3-rgb: 124 92 255;
+  --t-a3b-rgb: 124 58 237;
+  --t-bg-rgb: 3 0 6;
+  --t-bg3-rgb: 5 0 12;
+  --t-deep-rgb: 76 29 149;
+  --t-deep2-rgb: 40 10 80;
+  --t-card-rgb: 24 6 52;
   --t-card1: rgba(24, 6, 52, 0.92);
   --t-card2: rgba(5, 0, 12, 0.92);
+}
+
+/* Cherry Cola: #2B010B #540012 #8F001A #D4193C #FF6B7A #FFE7EA */
+:root[data-theme="cherry"] {
+  --t-bg: #2b010b;
+  --t-bg2: #3a010f;
+  --t-sky: #2b010b;
+  --t-text: #ffe7ea;
+  --t-on: #ffe7ea;
+  --t-a1: #d4193c;
+  --t-a2: #ff6b7a;
+  --t-a3: #e0405a;
+  --t-a4: #ffb3bd;
+  --t-a3b: #8f001a;
+  --t-a2b: #ff6b7a;
+  --t-core: #d4193c;
+  --t-light: #ff6b7a;
+  --t-star: #ffe7ea;
+  --t-glow: #8f001a;
+  --t-deep: #540012;
+  --t-deep2: #8f001a;
+  --t-emis: #ff6b7a;
+  --t-lf1: #ffe7ea;
+  --t-lf2: #ff8a99;
+  --t-lf3: #ffb3bd;
+  --t-ink1: #2b010b;
+  --t-ink2: #540012;
+  --t-ink3: #2b010b;
+  --t-ink4: #2b010b;
+  --t-mute: #e8c4ca;
+  --t-a1-rgb: 212 25 60;
+  --t-a2-rgb: 255 107 122;
+  --t-a3-rgb: 224 64 90;
+  --t-a3b-rgb: 143 0 26;
+  --t-bg-rgb: 43 1 11;
+  --t-bg3-rgb: 43 1 11;
+  --t-deep-rgb: 84 0 18;
+  --t-deep2-rgb: 84 0 18;
+  --t-card-rgb: 84 0 18;
+  --t-card1: rgba(84, 0, 18, 0.92);
+  --t-card2: rgba(43, 1, 11, 0.92);
+  /* Tailwind colour overrides used across the site */
+  --color-cyan-100: #ffe7ea;
+  --color-cyan-200: #ffc9d0;
+  --color-cyan-300: #ff6b7a;
+  --color-cyan-400: #d4193c;
+  --color-cyan-500: #a80f2b;
+  --color-violet-200: #ffc2ca;
+  --color-violet-300: #ff8795;
+  --color-violet-400: #e8455f;
+  --color-violet-500: #b3112f;
+  --color-emerald-300: #ffa3ae;
+  --color-slate-200: #ffe7ea;
+  --color-slate-300: #f2cfd4;
+  --color-slate-400: #c9959d;
+  --color-slate-500: #a8727c;
+  color-scheme: dark;
 }
