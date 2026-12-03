@@ -17,7 +17,7 @@ const PODS: Pod[] = [
   {
     title: "Plant Disease Detection",
     tag: "AI-Powered Agricultural Intelligence",
-    color: "#22d3ee",
+    color: "#a35cff",
     bullets: [
       "CNN model detects 15+ plant leaf diseases from leaf images",
       "Preprocessing and augmentation (rotation, flip, zoom) to cut overfitting",
@@ -30,7 +30,7 @@ const PODS: Pod[] = [
   {
     title: "Recruit AI",
     tag: "AI ATS Resume Optimizer",
-    color: "#a78bfa",
+    color: "#c45cff",
     bullets: [
       "Real-time resume matching score against job descriptions",
       "NLP keyword extraction with BERT, TF-IDF and cosine similarity",
@@ -42,7 +42,7 @@ const PODS: Pod[] = [
   {
     title: "Gesture Connect",
     tag: "Vision-Based Gesture Interaction",
-    color: "#34d399",
+    color: "#7c5cff",
     bullets: [
       "Real-time sign language and hand gesture recognition for deaf and mute users",
       "MediaPipe tracks 21 hand keypoints per hand",
@@ -54,7 +54,7 @@ const PODS: Pod[] = [
   {
     title: "AI Drone Swarm Response",
     tag: "Autonomous Disaster Management",
-    color: "#f472b6",
+    color: "#e879f9",
     bullets: [
       "Swarm intelligence coordination over ROS2 and MAVLink",
       "Real-time YOLOv8 human detection for search and rescue",
@@ -68,7 +68,7 @@ const PODS: Pod[] = [
   {
     title: "Nath Clinic Platform",
     tag: "Healthcare Web Application",
-    color: "#22d3ee",
+    color: "#a35cff",
     bullets: [
       "Full-stack app built for Nath Dental Care",
       "Secure patient authentication",
@@ -82,7 +82,7 @@ const PODS: Pod[] = [
   {
     title: "Siddhi Collection Store",
     tag: "MERN E-Commerce Platform (Group Project)",
-    color: "#a78bfa",
+    color: "#c45cff",
     bullets: [
       "Full-stack e-commerce store for a retail clothing business",
       "Secure JWT authentication, cart and orders",
@@ -278,7 +278,7 @@ export default function Projects() {
                 style={{
                   transform: `rotateY(${i * STEP}deg) translateZ(${radius}px)`,
                   borderColor: `${p.color}${i === active ? "aa" : "44"}`,
-                  background: `linear-gradient(160deg, ${p.color}1f, rgba(5,8,20,0.82) 60%)`,
+                  background: `linear-gradient(160deg, ${p.color}1f, rgba(3,0,6,0.82) 60%)`,
                   boxShadow: i === active ? `0 0 50px ${p.color}44` : `0 0 18px ${p.color}18`,
                 }}
               >
@@ -330,7 +330,7 @@ export default function Projects() {
                   href={pod.live}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-[#05070f] transition hover:scale-105"
+                  className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-[#030006] transition hover:scale-105"
                   style={{ background: pod.color, boxShadow: `0 0 22px ${pod.color}66` }}
                 >
                   Live demo <span aria-hidden="true">↗</span>
