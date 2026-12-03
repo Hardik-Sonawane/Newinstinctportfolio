@@ -4,9 +4,10 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { Float, Stars } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { tm, useThemeColors } from "@/lib/themeColors";
 import { useLowPower } from "./hooks";
 
-const PALETTE = ["#a35cff", "#c45cff", "#7c5cff", "#e879f9"].map((c) => new THREE.Color(c));
+const PAL_BASE = ["#a35cff", "#c45cff", "#7c5cff", "#e879f9"];
 
 /** soft round glow sprite so points read as neurons, not squares */
 function makeGlowTexture() {
@@ -23,6 +24,7 @@ function makeGlowTexture() {
 }
 
 function Core({ small }: { small: boolean }) {
+  useThemeColors();
   const ref = useRef<THREE.Mesh>(null);
   useFrame((state, dt) => {
     if (ref.current) {
@@ -37,13 +39,15 @@ function Core({ small }: { small: boolean }) {
     <Float speed={1.5} floatIntensity={1}>
       <mesh ref={ref} scale={small ? 0.6 : 1}>
         <icosahedronGeometry args={[1.6, 3]} />
-        <meshStandardMaterial color="#a35cff" emissive="#7c3aed" emissiveIntensity={1.2} wireframe />
+        <meshStandardMaterial color={tm("#a35cff")} emissive={tm("#7c3aed")} emissiveIntensity={1.2} wireframe />
       </mesh>
     </Float>
   );
 }
 
 type NeuronField = {
+  palIdx: Uint8Array; // palette slot per neuron
+  connNeuron: Uint16Array;
   points: THREE.BufferGeometry;
   lines: THREE.BufferGeometry;
   pulses: THREE.BufferGeometry;
@@ -59,6 +63,8 @@ function buildField(count: number): NeuronField {
   // neurons in a flattened cloud around the core
   const pos = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
+  const palIdx = new Uint8Array(count);
+  const pal0 = PAL_BASE.map((c) => new THREE.Color(c));
   for (let i = 0; i < count; i++) {
     const r = 3 + Math.pow(Math.random(), 0.7) * 5.5;
     const th = Math.random() * Math.PI * 2;
@@ -66,7 +72,8 @@ function buildField(count: number): NeuronField {
     pos[i * 3] = Math.cos(th) * r * 1.5;
     pos[i * 3 + 1] = y;
     pos[i * 3 + 2] = Math.sin(th) * r;
-    const c = PALETTE[(Math.random() * PALETTE.length) | 0];
+    palIdx[i] = (Math.random() * PAL_BASE.length) | 0;
+    const c = pal0[palIdx[i]];
     colors[i * 3] = c.r;
     colors[i * 3 + 1] = c.g;
     colors[i * 3 + 2] = c.b;
@@ -128,14 +135,31 @@ function buildField(count: number): NeuronField {
   attr.setUsage(THREE.DynamicDrawUsage);
   pulses.setAttribute("position", attr);
 
-  return { points, lines, pulses, pulsePath, pulseT, pulseSpeed, conn, pos };
+  return { points, lines, pulses, pulsePath, pulseT, pulseSpeed, conn, pos, palIdx, connNeuron: conn };
 }
 
 function NeuronCloud({ small }: { small: boolean }) {
+  const thc = useThemeColors();
   const field = useMemo(() => buildField(small ? 70 : 130), [small]);
   const glow = useMemo(() => (typeof document === "undefined" ? null : makeGlowTexture()), []);
   const group = useRef<THREE.Group>(null);
   const tmp = useRef(0);
+
+  useEffect(() => {
+    const pal = PAL_BASE.map((c) => new THREE.Color(tm(c)));
+    const pc = field.points.attributes.color as THREE.BufferAttribute;
+    for (let i = 0; i < field.palIdx.length; i++) {
+      const c = pal[field.palIdx[i]];
+      pc.setXYZ(i, c.r, c.g, c.b);
+    }
+    pc.needsUpdate = true;
+    const lc = field.lines.attributes.color as THREE.BufferAttribute;
+    for (let k = 0; k < field.connNeuron.length; k++) {
+      const c = pal[field.palIdx[field.connNeuron[k]]];
+      lc.setXYZ(k, c.r * 0.8, c.g * 0.8, c.b * 0.8);
+    }
+    lc.needsUpdate = true;
+  }, [field, thc.a1, thc.a2, thc.a3, thc.a4]);
 
   useFrame((state, dt) => {
     if (!group.current) return;
@@ -194,7 +218,7 @@ function NeuronCloud({ small }: { small: boolean }) {
         <pointsMaterial
           size={0.3}
           map={glow ?? undefined}
-          color="#f1e8ff"
+          color={tm("#f1e8ff")}
           transparent
           opacity={0.9}
           sizeAttenuation
@@ -207,6 +231,7 @@ function NeuronCloud({ small }: { small: boolean }) {
 }
 
 export default function NeuralCore() {
+  useThemeColors();
   const low = useLowPower();
   const [small, setSmall] = useState(false);
   const [dim, setDim] = useState(false);
@@ -237,7 +262,7 @@ export default function NeuralCore() {
   // light fallback: no WebGL at all on weak devices
   if (low) {
     return (
-      <div className="h-full w-full bg-[#030006] bg-[radial-gradient(circle_at_50%_38%,rgba(124,58,237,0.30),transparent_55%),radial-gradient(circle_at_72%_62%,rgba(163,92,255,0.16),transparent_50%),radial-gradient(circle_at_20%_75%,rgba(124,92,255,0.10),transparent_45%)]" />
+      <div className="h-full w-full bg-[color:var(--t-bg)] bg-[radial-gradient(circle_at_50%_38%,rgb(var(--t-a3b-rgb)/0.30),transparent_55%),radial-gradient(circle_at_72%_62%,rgb(var(--t-a1-rgb)/0.16),transparent_50%),radial-gradient(circle_at_20%_75%,rgb(var(--t-a3-rgb)/0.10),transparent_45%)]" />
     );
   }
 
@@ -251,9 +276,9 @@ export default function NeuralCore() {
         dpr={[1, small ? 1.25 : 1.75]}
         gl={{ antialias: !small, powerPreference: "high-performance" }}
       >
-        <color attach="background" args={["#030006"]} />
+        <color attach="background" args={[tm("#030006")]} />
         <ambientLight intensity={0.6} />
-        <pointLight position={[5, 5, 5]} intensity={20} color="#a35cff" />
+        <pointLight position={[5, 5, 5]} intensity={20} color={tm("#a35cff")} />
         <Stars radius={60} depth={40} count={small ? 900 : 1800} factor={3} fade />
         <Core small={small} />
         <NeuronCloud small={small} />
