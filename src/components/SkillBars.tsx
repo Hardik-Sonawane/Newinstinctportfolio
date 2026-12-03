@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 
 const BARS = [
-  { name: "Python & AI/ML", pct: 85, color: "#22d3ee" },
-  { name: "Computer Vision (OpenCV)", pct: 80, color: "#a78bfa" },
-  { name: "Data Science & EDA", pct: 80, color: "#34d399" },
-  { name: "Web Development", pct: 78, color: "#f472b6" },
-  { name: "Deep Learning (TensorFlow)", pct: 75, color: "#22d3ee" },
-  { name: "Flask / Node.js APIs", pct: 70, color: "#a78bfa" },
+  { name: "Python & AI/ML", pct: 85, color: "#a35cff" },
+  { name: "Computer Vision (OpenCV)", pct: 80, color: "#c45cff" },
+  { name: "Data Science & EDA", pct: 80, color: "#7c5cff" },
+  { name: "Web Development", pct: 78, color: "#e879f9" },
+  { name: "Deep Learning (TensorFlow)", pct: 75, color: "#a35cff" },
+  { name: "Flask / Node.js APIs", pct: 70, color: "#c45cff" },
 ];
 
 export default function SkillBars() {
