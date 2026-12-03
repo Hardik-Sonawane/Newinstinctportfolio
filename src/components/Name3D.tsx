@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, Text3D } from "@react-three/drei";
+import { tm, useThemeColors } from "@/lib/themeColors";
 import * as THREE from "three";
 
 const FONT = "/1-helvetiker_bold.typeface.json";
@@ -16,6 +17,7 @@ const AXIS_X = new THREE.Vector3(1, 0, 0);
  * a full 360 degrees; it keeps a little momentum, then drifts slowly on its own.
  */
 function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<Drag> }) {
+  useThemeColors();
   const spin = useRef<THREE.Group>(null);
   const fit = useRef<THREE.Group>(null);
   const { viewport } = useThree();
@@ -122,8 +124,8 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
                 {txt}
                 <meshPhysicalMaterial
                   attach="material-0"
-                  color="#a35cff"
-                  emissive="#06b6d4"
+                  color={tm("#a35cff")}
+                  emissive={tm("#06b6d4")}
                   emissiveIntensity={0.7}
                   metalness={0.3}
                   roughness={0.18}
@@ -132,8 +134,8 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
                 />
                 <meshPhysicalMaterial
                   attach="material-1"
-                  color="#a855f7"
-                  emissive="#6d28d9"
+                  color={tm("#a855f7")}
+                  emissive={tm("#6d28d9")}
                   emissiveIntensity={0.45}
                   metalness={0.6}
                   roughness={0.25}
@@ -149,6 +151,7 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
 }
 
 export default function Name3D() {
+  useThemeColors();
   const [narrow, setNarrow] = useState(false);
   const drag = useRef<Drag>({ active: false, id: -1, x: 0, y: 0, vy: 0, vx: 0, px: 0, py: 0, touch: false, reset: false, t: 0 });
   const wrap = useRef<HTMLDivElement>(null);
@@ -214,13 +217,13 @@ export default function Name3D() {
         style={{ touchAction: "none", background: "transparent" }}
       >
         <ambientLight intensity={0.5} />
-        <directionalLight position={[4, 5, 6]} intensity={2.2} color="#f3eaff" />
-        <pointLight position={[-6, -2, 4]} intensity={40} color="#c45cff" />
-        <pointLight position={[6, 2, -3]} intensity={30} color="#a35cff" />
+        <directionalLight position={[4, 5, 6]} intensity={2.2} color={tm("#f3eaff")} />
+        <pointLight position={[-6, -2, 4]} intensity={40} color={tm("#c45cff")} />
+        <pointLight position={[6, 2, -3]} intensity={30} color={tm("#a35cff")} />
         <Suspense fallback={null}>
           <Environment resolution={128}>
-            <Lightformer form="rect" intensity={4} color="#c9a2ff" position={[0, 4, 4]} scale={[10, 3, 1]} />
-            <Lightformer form="rect" intensity={3} color="#c4b5fd" position={[-5, 0, 3]} scale={[3, 6, 1]} />
+            <Lightformer form="rect" intensity={4} color={tm("#c9a2ff")} position={[0, 4, 4]} scale={[10, 3, 1]} />
+            <Lightformer form="rect" intensity={3} color={tm("#c4b5fd")} position={[-5, 0, 3]} scale={[3, 6, 1]} />
             <Lightformer form="rect" intensity={2} color="#ffffff" position={[5, -2, 3]} scale={[3, 4, 1]} />
           </Environment>
           <Name drag={drag} lines={narrow ? ["HARDIK", "SONAWANE"] : ["HARDIK SONAWANE"]} />
