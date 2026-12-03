@@ -17,8 +17,8 @@ const ITEMS: Item[] = [
 ];
 
 const LANGS = ["English · Professional", "Marathi · Native", "Hindi · Native"];
-const CYAN = "#22d3ee";
-const VIOLET = "#a78bfa";
+const CYAN = "#a35cff";
+const VIOLET = "#c45cff";
 const N = ITEMS.length;
 const SPACING = 7;
 const DIST = 5.2;
@@ -48,8 +48,8 @@ function makeCardTexture(item: Item, index: number, color: string) {
   c.height = H;
   const g = c.getContext("2d")!;
   const bg = g.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#0b1226");
-  bg.addColorStop(1, "#150f33");
+  bg.addColorStop(0, "#090314");
+  bg.addColorStop(1, "#1c0a3d");
   g.fillStyle = bg;
   g.fillRect(0, 0, W, H);
   // grid lines
@@ -164,7 +164,7 @@ function Card({ item, index, shared, glow, cardScale }: { item: Item; index: num
     <group ref={group}>
       <mesh>
         <boxGeometry args={[3.2, 2, 0.16]} />
-        <meshBasicMaterial color="#0a1020" />
+        <meshBasicMaterial color="#080312" />
       </mesh>
       <mesh position={[0, 0, 0.085]}>
         <planeGeometry args={[3.2, 2]} />
@@ -183,7 +183,7 @@ function Card({ item, index, shared, glow, cardScale }: { item: Item; index: num
       </mesh>
       <mesh position={[side * 1.9, -0.9, 1.3]}>
         <icosahedronGeometry args={[0.12, 0]} />
-        <meshBasicMaterial color="#f472b6" wireframe />
+        <meshBasicMaterial color="#e879f9" wireframe />
       </mesh>
     </group>
   );
@@ -222,7 +222,7 @@ function Stars({ count }: { count: number }) {
   const geo = useMemo(() => {
     const pos = new Float32Array(count * 3);
     const col = new Float32Array(count * 3);
-    const pal = [new THREE.Color(CYAN), new THREE.Color(VIOLET), new THREE.Color("#ffffff"), new THREE.Color("#f472b6")];
+    const pal = [new THREE.Color(CYAN), new THREE.Color(VIOLET), new THREE.Color("#ffffff"), new THREE.Color("#e879f9")];
     for (let i = 0; i < count; i++) {
       pos[i * 3] = (Math.random() - 0.5) * 30;
       pos[i * 3 + 1] = (Math.random() - 0.5) * 16;
@@ -293,8 +293,8 @@ function Scene({ shared, onIndex }: { shared: Shared; onIndex: (i: number) => vo
   });
   return (
     <>
-      <color attach="background" args={["#05070f"]} />
-      <fog attach="fog" args={["#05070f", 6, 26]} />
+      <color attach="background" args={["#030006"]} />
+      <fog attach="fog" args={["#030006", 6, 26]} />
       <Rig shared={shared} />
       <Stars count={stars} />
       <Floor />
@@ -342,7 +342,7 @@ export default function Credentials() {
   const cur = ITEMS[active];
   return (
     <section id="credentials" ref={sectionRef} className="relative" style={{ height: `${N * 90 + 100}vh` }}>
-      <div className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#05070f]">
+      <div className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#030006]">
         {gl && (
           <div className="absolute inset-0" aria-hidden="true">
             <Canvas
@@ -350,7 +350,7 @@ export default function Credentials() {
               dpr={[1, 1.5]}
               camera={{ fov: 58, position: [0, 0.3, DIST], near: 0.1, far: 60 }}
               gl={{ antialias: true, powerPreference: "high-performance" }}
-              onCreated={({ gl: r }) => r.setClearColor("#05070f")}
+              onCreated={({ gl: r }) => r.setClearColor("#030006")}
             >
               <Scene shared={shared} onIndex={setActive} />
             </Canvas>
@@ -364,8 +364,8 @@ export default function Credentials() {
             </li>
           ))}
         </ul>
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#05070f] via-[#05070f]/70 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#05070f] to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#030006] via-[#030006]/70 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#030006] to-transparent" />
         <div className="pointer-events-none absolute inset-x-0 top-0 px-5 pt-20 sm:pt-24">
           <div className="mx-auto max-w-5xl">
             <p className="font-mono text-xs uppercase tracking-[0.4em] text-cyan-300/80">{"// 05 · Credentials"}</p>
