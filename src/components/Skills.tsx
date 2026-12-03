@@ -4,7 +4,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, OrbitControls, Stars } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { tm, useThemeColors } from "@/lib/themeColors";
+import { tm, useThemeColors, blend } from "@/lib/themeColors";
 import * as THREE from "three";
 
 type Cat = "AI/ML" | "Web" | "Data" | "Tools";
@@ -318,7 +318,7 @@ function Planet({ look, id, radius, speed, phase, tilt, size, color, label, sub,
         </group>
         <mesh scale={1.12}>
           <sphereGeometry args={[size, 24, 24]} />
-          <meshBasicMaterial color={GLOW[look]} transparent opacity={dim ? 0.02 : look === "earth" || look === "venus" ? 0.22 : 0.1} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.BackSide} />
+          <meshBasicMaterial color={GLOW[look]} transparent opacity={dim ? 0.02 : look === "earth" || look === "venus" ? 0.22 : 0.1} blending={blend()} depthWrite={false} side={THREE.BackSide} />
         </mesh>
         {look === "saturn" && <SaturnRings size={size} op={op} />}
         {look === "earth" && (
@@ -390,7 +390,7 @@ function Galaxy({ count }: { count: number }) {
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
         <bufferAttribute attach="attributes-color" args={[colors, 3]} />
       </bufferGeometry>
-      <pointsMaterial size={0.14} vertexColors transparent opacity={0.85} sizeAttenuation depthWrite={false} blending={THREE.AdditiveBlending} />
+      <pointsMaterial size={0.14} vertexColors transparent opacity={0.85} sizeAttenuation depthWrite={false} blending={blend()} />
     </points>
   );
 }
@@ -458,15 +458,15 @@ function Scene({ filter, shared, active, fine, onPick, portrait, count, locked }
       </mesh>
       <mesh scale={1.18}>
         <sphereGeometry args={[1.25, 32, 32]} />
-        <meshBasicMaterial color="#ff8a10" transparent opacity={0.16} blending={THREE.AdditiveBlending} depthWrite={false} />
+        <meshBasicMaterial color="#ff8a10" transparent opacity={0.16} blending={blend()} depthWrite={false} />
       </mesh>
       <mesh scale={2.1}>
         <sphereGeometry args={[1.25, 32, 32]} />
-        <meshBasicMaterial color="#ff7a00" transparent opacity={0.1} blending={THREE.AdditiveBlending} depthWrite={false} />
+        <meshBasicMaterial color="#ff7a00" transparent opacity={0.1} blending={blend()} depthWrite={false} />
       </mesh>
       <mesh scale={3.2}>
         <sphereGeometry args={[1.25, 24, 24]} />
-        <meshBasicMaterial color="#ffb040" transparent opacity={0.05} blending={THREE.AdditiveBlending} depthWrite={false} />
+        <meshBasicMaterial color="#ffb040" transparent opacity={0.05} blending={blend()} depthWrite={false} />
       </mesh>
       {BARS.map((b, i) => (
         <Planet
