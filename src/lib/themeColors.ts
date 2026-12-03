@@ -100,3 +100,8 @@ export function useThemeColors(): Record<string, string> {
 export function blend(): THREE.Blending {
   return lightMode ? THREE.NormalBlending : THREE.AdditiveBlending;
 }
+
+/** True while a light theme is active. */
+export function isLight(): boolean {
+  return lightMode;
+}
