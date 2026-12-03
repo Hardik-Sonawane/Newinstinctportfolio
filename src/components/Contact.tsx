@@ -15,12 +15,12 @@ type TermLine = {
 
 const LINES: TermLine[] = [
   { kind: "cmd", text: "contact --all" },
-  { kind: "out", text: "EMAIL      sonawanehardik080@gmail.com", href: "mailto:sonawanehardik080@gmail.com", accent: "#a35cff" },
-  { kind: "out", text: "GITHUB     github.com/Hardik-Sonawane", href: "https://github.com/Hardik-Sonawane", accent: "#7c5cff" },
-  { kind: "out", text: "LINKEDIN   linkedin.com/in/hardik-so", href: "https://linkedin.com/in/hardik-so", accent: "#a35cff" },
-  { kind: "out", text: "LOCATION   Pune, Maharashtra, India", accent: "#7c5cff" },
+  { kind: "out", text: "EMAIL      sonawanehardik080@gmail.com", href: "mailto:sonawanehardik080@gmail.com", accent: "var(--t-a1)" },
+  { kind: "out", text: "GITHUB     github.com/Hardik-Sonawane", href: "https://github.com/Hardik-Sonawane", accent: "var(--t-a3)" },
+  { kind: "out", text: "LINKEDIN   linkedin.com/in/hardik-so", href: "https://linkedin.com/in/hardik-so", accent: "var(--t-a1)" },
+  { kind: "out", text: "LOCATION   Pune, Maharashtra, India", accent: "var(--t-a3)" },
   { kind: "cmd", text: "status" },
-  { kind: "out", text: "Open to AI/ML, Data Science and Computer Vision internships and junior roles. Channel open, transmission welcome.", accent: "#a35cff" },
+  { kind: "out", text: "Open to AI/ML, Data Science and Computer Vision internships and junior roles. Channel open, transmission welcome.", accent: "var(--t-a1)" },
 ];
 
 const TOTAL = LINES.reduce((n, l) => n + l.text.length, 0);
@@ -71,8 +71,8 @@ export default function Contact() {
         {!low && <div className="mt-10"><ContactScene /></div>}
 
         {low && <Tilt3D max={5} scale={1.01} glare={0.12} className="mt-10" innerClassName="rounded-2xl">
-        <div className="relative overflow-hidden rounded-2xl border border-cyan-400/30 bg-[#030006]/85 shadow-[0_0_70px_rgba(163,92,255,0.16)] backdrop-blur-md" style={{ transformStyle: "preserve-3d" }}>
-          <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(163,92,255,0.045)_0px,rgba(163,92,255,0.045)_1px,transparent_1px,transparent_4px)]" />
+        <div className="relative overflow-hidden rounded-2xl border border-cyan-400/30 bg-[color:var(--t-bg)]/85 shadow-[0_0_70px_rgb(var(--t-a1-rgb)/0.16)] backdrop-blur-md" style={{ transformStyle: "preserve-3d" }}>
+          <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(0deg,rgb(var(--t-a1-rgb)/0.045)_0px,rgb(var(--t-a1-rgb)/0.045)_1px,transparent_1px,transparent_4px)]" />
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300 to-transparent" />
 
           <div className="relative flex items-center gap-2 border-b border-cyan-400/20 px-4 py-3" style={{ transform: "translateZ(24px)" }}>
@@ -104,7 +104,7 @@ export default function Contact() {
                     {part}
                   </a>
                 ) : (
-                  <span style={{ color: l.accent ?? (l.kind === "cmd" ? "#f1e8ff" : "#cbd5e1") }}>{part}</span>
+                  <span style={{ color: l.accent ?? (l.kind === "cmd" ? "var(--t-text)" : "#cbd5e1") }}>{part}</span>
                 );
               return (
                 <p key={i} className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
@@ -136,7 +136,7 @@ export default function Contact() {
           <div className="flex flex-wrap items-center justify-center gap-3">
             <a
               href="mailto:sonawanehardik080@gmail.com"
-              className="rounded-full border border-cyan-300/60 bg-cyan-400/10 px-8 py-3 font-mono text-sm uppercase tracking-widest text-cyan-200 shadow-[0_0_30px_rgba(163,92,255,0.25)] transition-all hover:bg-cyan-400/20 hover:shadow-[0_0_45px_rgba(163,92,255,0.45)]"
+              className="rounded-full border border-cyan-300/60 bg-cyan-400/10 px-8 py-3 font-mono text-sm uppercase tracking-widest text-cyan-200 shadow-[0_0_30px_rgb(var(--t-a1-rgb)/0.25)] transition-all hover:bg-cyan-400/20 hover:shadow-[0_0_45px_rgb(var(--t-a1-rgb)/0.45)]"
             >
               Send a transmission
             </a>
