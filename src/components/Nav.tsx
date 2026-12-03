@@ -1,6 +1,7 @@
 "use client";
 
 import ThemeToggle from "./ThemeToggle";
+import SoundToggle from "./SoundToggle";
 
 const LINKS = [
   { href: "#about", label: "About" },
@@ -46,7 +47,10 @@ export default function Nav() {
               </li>
             ))}
           </ul>
-          <ThemeToggle />
+          <div className="flex items-center gap-2.5">
+            <SoundToggle />
+            <ThemeToggle />
+          </div>
         </div>
       </nav>
     </header>
