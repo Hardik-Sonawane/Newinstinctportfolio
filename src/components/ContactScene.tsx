@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { tm, useThemeColors } from "@/lib/themeColors";
+import { tm, useThemeColors, blend } from "@/lib/themeColors";
 import * as THREE from "three";
 
 
@@ -93,7 +93,7 @@ function Core({ pal }: { pal: Pal }) {
       </mesh>
       <mesh ref={halo}>
         <sphereGeometry args={[1.35, 32, 32]} />
-        <meshBasicMaterial color={pal.core} transparent opacity={0.1} blending={THREE.AdditiveBlending} depthWrite={false} />
+        <meshBasicMaterial color={pal.core} transparent opacity={0.1} blending={blend()} depthWrite={false} />
       </mesh>
       <mesh ref={r1} rotation={[Math.PI / 2.3, 0.3, 0]}>
         <torusGeometry args={[1.25, 0.012, 8, 160]} />
@@ -200,7 +200,7 @@ function NodeCard({ node, pos, color }: { node: Node; pos: THREE.Vector3; color:
       </mesh>
       <mesh>
         <sphereGeometry args={[0.3, 20, 20]} />
-        <meshBasicMaterial color={color} transparent opacity={hot ? 0.28 : 0.14} blending={THREE.AdditiveBlending} depthWrite={false} />
+        <meshBasicMaterial color={color} transparent opacity={hot ? 0.28 : 0.14} blending={blend()} depthWrite={false} />
       </mesh>
       <Html center position={[0, -0.7, 0]} zIndexRange={[20, 0]} style={{ transition: "none" }}>
         <div ref={box} className="cs-card-wrap" onPointerEnter={() => setHot(true)} onPointerLeave={() => setHot(false)}>
