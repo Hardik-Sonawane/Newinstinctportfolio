@@ -19,7 +19,7 @@ const MILESTONES: Milestone[] = [
     place: "Maharashtra State Board · Science Stream",
     note: "The base layer: physics, chemistry, maths and computer science.",
     tags: ["Physics", "Chemistry", "Mathematics", "Computer Science"],
-    color: "#34d399",
+    color: "#7c5cff",
   },
   {
     when: "Aug 2023 – May 2027",
@@ -27,7 +27,7 @@ const MILESTONES: Milestone[] = [
     place: "Sanjivani College of Engineering · Data Science",
     note: "Currently studying. The track that turned curiosity into AI/ML.",
     tags: ["AI/ML", "Data Science", "Computer Vision", "Full Stack"],
-    color: "#22d3ee",
+    color: "#a35cff",
   },
   {
     when: "First year",
@@ -35,7 +35,7 @@ const MILESTONES: Milestone[] = [
     place: "Built within the first year of college",
     note: "Plant disease detection, gesture interaction and more, shipped end to end.",
     tags: ["CNN", "MediaPipe", "Flask"],
-    color: "#a78bfa",
+    color: "#c45cff",
   },
   {
     when: "Jan 2025 – Present",
@@ -43,7 +43,7 @@ const MILESTONES: Milestone[] = [
     place: "Technical Contributor · College Projects / Freelance · Pune, MH",
     note: "Real-time projects, client builds and team products, still active.",
     tags: ["Computer Vision", "Full Stack", "Freelance"],
-    color: "#f472b6",
+    color: "#e879f9",
   },
   {
     when: "Feb 2026 – Jun 2026",
@@ -51,7 +51,7 @@ const MILESTONES: Milestone[] = [
     place: "AI Genius LLP",
     note: "Cleaned and explored e-commerce data, built dashboards and reports with sales and customer insights.",
     tags: ["Python", "SQL", "Excel", "Power BI"],
-    color: "#34d399",
+    color: "#7c5cff",
   },
   {
     when: "Jun 2026 – Aug 2026",
@@ -59,7 +59,7 @@ const MILESTONES: Milestone[] = [
     place: "Celebal Technologies",
     note: "Built and tuned machine learning models, handled preprocessing, and improved accuracy with proper metrics.",
     tags: ["Machine Learning", "Preprocessing", "Model tuning"],
-    color: "#22d3ee",
+    color: "#a35cff",
   },
   {
     when: "Ongoing",
@@ -67,7 +67,7 @@ const MILESTONES: Milestone[] = [
     place: "8+ hackathons · 12+ events attended",
     note: "Active hackathon participant and project competitor.",
     tags: ["Hackathons", "Team builds", "Problem solving"],
-    color: "#22d3ee",
+    color: "#a35cff",
   },
 ];
 
@@ -147,7 +147,7 @@ export default function Experience() {
             {MILESTONES.map((m) => (
               <div
                 key={m.title}
-                className="relative overflow-hidden rounded-2xl border bg-[#070b17]/80 p-5 backdrop-blur-md sm:p-6"
+                className="relative overflow-hidden rounded-2xl border bg-[#07030f]/80 p-5 backdrop-blur-md sm:p-6"
                 style={{ borderColor: `${m.color}66`, boxShadow: `0 0 40px ${m.color}22` }}
               >
                 <div
@@ -185,7 +185,7 @@ export default function Experience() {
       <div ref={wrap} style={{ height: `${n * 84}vh` }}>
         <div className="sticky top-0 h-screen overflow-hidden">
           {/* dark scrim hides the fixed neural sphere so it does not bleed through the cards */}
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(5,7,15,0.82)_0%,rgba(5,7,15,0.94)_100%)]" />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(3,0,6,0.82)_0%,rgba(3,0,6,0.94)_100%)]" />
           {/* tunnel rings */}
           <div
             className="pointer-events-none absolute inset-0"
@@ -252,7 +252,7 @@ export default function Experience() {
                   }}
                 >
                   <div
-                    className="relative overflow-hidden rounded-2xl border bg-[#070b17]/95 p-5 backdrop-blur-md sm:p-6"
+                    className="relative overflow-hidden rounded-2xl border bg-[#07030f]/95 p-5 backdrop-blur-md sm:p-6"
                     style={{ borderColor: `${m.color}66`, boxShadow: `0 0 50px ${m.color}33` }}
                   >
                     <div
