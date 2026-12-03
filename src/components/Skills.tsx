@@ -56,15 +56,222 @@ const RELATED: Record<number, string[]> = {
   4: ["TensorFlow", "PyTorch", "CNN", "Python"],
   5: ["Flask", "Node.js", "SQL", "Linux"],
 };
-const CAT_R: Record<Cat, number> = { "AI/ML": 8.5, Web: 10.3, Data: 12.1, Tools: 13.9 };
+const CAT_R: Record<Cat, number> = { "AI/ML": 9.5, Web: 11.3, Data: 13.1, Tools: 14.9 };
 
 type Sel = { kind: "bar"; i: number } | { kind: "tool"; name: string } | null;
 type Shared = { sel: Sel; focus: THREE.Vector3; hasFocus: boolean; returnUntil: number; zoom: number };
 
+
+type Look = "earth" | "moon" | "mercury" | "mars" | "jupiter" | "saturn" | "venus" | "uranus" | "neptune" | "io" | "europa" | "titan" | "pluto" | "ganymede" | "callisto" | "sun";
+const GLOW: Record<Look, string> = { earth: "#5aa9ff", moon: "#cfd2d8", mercury: "#b9a999", mars: "#ff7a4a", jupiter: "#f0c79a", saturn: "#f2dca0", venus: "#ffd58a", uranus: "#8ff0f0", neptune: "#4f7dff", io: "#ffe24a", europa: "#f2ead8", titan: "#ffb347", pluto: "#e6cfb5", ganymede: "#b8a898", callisto: "#8a8178", sun: "#ffb020" };
+
+function h3(x: number, y: number, z: number) {
+  let n = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 2147483647 & 1274126177);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+}
+const sm = (t: number) => t * t * (3 - 2 * t);
+function vn(x: number, y: number, z: number) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const fx = sm(x - xi), fy = sm(y - yi), fz = sm(z - zi);
+  const l = (a: number, b: number, t: number) => a + (b - a) * t;
+  return l(
+    l(l(h3(xi, yi, zi), h3(xi + 1, yi, zi), fx), l(h3(xi, yi + 1, zi), h3(xi + 1, yi + 1, zi), fx), fy),
+    l(l(h3(xi, yi, zi + 1), h3(xi + 1, yi, zi + 1), fx), l(h3(xi, yi + 1, zi + 1), h3(xi + 1, yi + 1, zi + 1), fx), fy),
+    fz
+  );
+}
+function fbm(x: number, y: number, z: number, o = 5) {
+  let a = 0.5, f = 1, t = 0, n = 0;
+  for (let i = 0; i < o; i++) { t += a * vn(x * f + i * 17, y * f + i * 5, z * f + i * 11); n += a; a *= 0.5; f *= 2; }
+  return t / n;
+}
+type C3 = [number, number, number];
+const mix = (a: C3, b: C3, t: number): C3 => { const k = Math.max(0, Math.min(1, t)); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
+const ss = (a: number, b: number, x: number) => sm(Math.max(0, Math.min(1, (x - a) / (b - a))));
+
+function colorAt(kind: Look, x: number, y: number, z: number, lat: number, lon: number): C3 {
+  const ay = Math.abs(y);
+  switch (kind) {
+    case "earth": {
+      const h = fbm(x * 2.2, y * 2.2, z * 2.2, 5);
+      let c: C3;
+      if (h < 0.5) c = mix([8, 30, 95], [30, 105, 190], h / 0.5);
+      else {
+        const e = (h - 0.5) * 5;
+        c = e < 0.5 ? mix([45, 125, 55], [95, 140, 60], e * 2) : mix([95, 140, 60], [165, 135, 85], Math.min(1, (e - 0.5) * 1.6));
+        if (ay < 0.35) c = mix(c, [190, 160, 95], fbm(x * 5 + 3, y * 5, z * 5, 3) * 0.6);
+      }
+      if (ay > 0.86 + 0.06 * vn(x * 6, 0, z * 6)) c = [240, 246, 252];
+      const cl = ss(0.5, 0.72, fbm(x * 3.2 + 7, y * 5.5 + 2, z * 3.2 + 4, 5));
+      return mix(c, [255, 255, 255], cl * 0.88);
+    }
+    case "moon": case "mercury": case "ganymede": case "callisto": {
+      const base = kind === "moon" ? 150 : kind === "mercury" ? 125 : kind === "ganymede" ? 125 : 80;
+      const tint: C3 = kind === "mercury" ? [1.05, 0.98, 0.9] : kind === "ganymede" ? [1.05, 1, 0.92] : kind === "callisto" ? [1.05, 1, 0.95] : [1, 1, 1];
+      let v = base * (0.7 + 0.5 * fbm(x * 3, y * 3, z * 3, 5));
+      if (kind === "moon" || kind === "ganymede") v *= 0.7 + 0.5 * ss(0.4, 0.55, fbm(x * 1.4 + 9, y * 1.4, z * 1.4, 3));
+      const cr = vn(x * 16, y * 16, z * 16);
+      const ring = Math.abs(cr - 0.5);
+      if (ring < 0.035) v *= 1.3; else if (cr > 0.8) v *= 0.7;
+      const sp = vn(x * 40, y * 40, z * 40);
+      if (sp > 0.86) v *= 1.3;
+      return [v * tint[0], v * tint[1], v * tint[2]];
+    }
+    case "mars": {
+      const n = fbm(x * 2.5, y * 2.5, z * 2.5, 5);
+      let c = mix([200, 100, 55], [120, 55, 32], ss(0.35, 0.65, n));
+      c = mix(c, [225, 150, 95], ss(0.6, 0.8, fbm(x * 6, y * 6, z * 6, 3)) * 0.4);
+      if (ay > 0.92 + 0.03 * vn(x * 6, 0, z * 6)) c = [245, 245, 250];
+      return c;
+    }
+    case "jupiter": {
+      const w = fbm(x * 3, y * 0.4, z * 3, 4);
+      const b = Math.sin(y * 13 + w * 3.2) * 0.5 + 0.5;
+      const b2 = Math.sin(y * 31 + w * 5) * 0.5 + 0.5;
+      let c = mix([236, 218, 190], [176, 108, 66], b);
+      c = mix(c, [120, 76, 50], b2 * 0.25 * ss(0.4, 0.8, fbm(x * 8, y * 3, z * 8, 3)));
+      const dl = Math.atan2(Math.sin(lon - 2.3), Math.cos(lon - 2.3));
+      const d = (dl / 0.28) ** 2 + ((lat + 0.33) / 0.1) ** 2;
+      if (d < 1) c = mix(c, [190, 78, 48], (1 - d) * 1.6);
+      return c;
+    }
+    case "saturn": {
+      const w = fbm(x * 2, y * 0.3, z * 2, 3);
+      const b = Math.sin(y * 20 + w * 2) * 0.5 + 0.5;
+      return mix([238, 215, 160], [196, 164, 110], b * 0.8 + 0.1 * w);
+    }
+    case "venus": {
+      const n = fbm(x * 2 + y * 0.5, y * 3, z * 2, 5);
+      const sw = fbm(x * 4 + n * 3, y * 7, z * 4 + n * 3, 4);
+      return mix([245, 218, 150], [200, 150, 90], sw * 0.9 + 0.1);
+    }
+    case "uranus": {
+      const b = Math.sin(y * 9 + fbm(x, y, z, 2) * 2) * 0.5 + 0.5;
+      return mix([150, 226, 232], [120, 205, 220], b * 0.6);
+    }
+    case "neptune": {
+      const w = fbm(x * 3, y * 0.7, z * 3, 4);
+      let c = mix([28, 62, 190], [70, 120, 230], Math.sin(y * 11 + w * 3) * 0.5 + 0.5);
+      const st = ss(0.62, 0.78, fbm(x * 5, y * 14, z * 5, 3));
+      c = mix(c, [220, 235, 255], st * 0.7);
+      const dl = Math.atan2(Math.sin(lon - 1), Math.cos(lon - 1));
+      const d = (dl / 0.3) ** 2 + ((lat + 0.3) / 0.12) ** 2;
+      if (d < 1) c = mix(c, [10, 25, 110], 0.7 * (1 - d));
+      return c;
+    }
+    case "io": {
+      const n = fbm(x * 3, y * 3, z * 3, 4);
+      let c = mix([235, 215, 95], [215, 160, 55], n);
+      const sp = vn(x * 9, y * 9, z * 9);
+      if (sp > 0.78) c = mix(c, [70, 40, 30], 0.85);
+      else if (sp < 0.12) c = mix(c, [225, 110, 40], 0.7);
+      return c;
+    }
+    case "europa": {
+      const n = fbm(x * 3, y * 3, z * 3, 4);
+      let c = mix([232, 224, 205], [200, 185, 160], n);
+      const l = Math.abs(vn(x * 7, y * 7, z * 7) - 0.5) + Math.abs(vn(x * 11 + 3, y * 11, z * 11) - 0.5) * 0.4;
+      if (l < 0.03) c = mix(c, [150, 95, 65], 0.85);
+      return c;
+    }
+    case "titan": {
+      const n = fbm(x * 2, y * 4, z * 2, 4);
+      return mix([225, 165, 70], [185, 115, 40], n);
+    }
+    case "pluto": {
+      const n = fbm(x * 3, y * 3, z * 3, 5);
+      let c = mix([135, 95, 70], [205, 175, 145], n);
+      const dl = Math.atan2(Math.sin(lon - 0.8), Math.cos(lon - 0.8));
+      const d = (dl / 0.45) ** 2 + ((lat - 0.05) / 0.35) ** 2;
+      if (d < 1) c = mix(c, [240, 228, 210], Math.min(1, (1 - d) * 2));
+      return c;
+    }
+    default: {
+      const n = fbm(x * 5, y * 5, z * 5, 5);
+      const g = fbm(x * 14, y * 14, z * 14, 3);
+      let c = mix([255, 110, 5], [255, 215, 90], n * 0.7 + g * 0.5 - 0.1);
+      const sp = ss(0.7, 0.85, fbm(x * 3 + 5, y * 3, z * 3, 3));
+      c = mix(c, [150, 40, 0], sp * 0.6);
+      return c;
+    }
+  }
+}
+
+const texCache = new Map<string, THREE.CanvasTexture>();
+function planetTexture(kind: Look, big: boolean): THREE.CanvasTexture {
+  const key = kind + (big ? "B" : "S");
+  const hit = texCache.get(key);
+  if (hit) return hit;
+  const w = big ? 512 : 256, h = big ? 256 : 128;
+  const cv = document.createElement("canvas");
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext("2d")!;
+  const img = ctx.createImageData(w, h);
+  for (let j = 0; j < h; j++) {
+    const lat = (0.5 - (j + 0.5) / h) * Math.PI;
+    const cl = Math.cos(lat), y = Math.sin(lat);
+    for (let i = 0; i < w; i++) {
+      const lon = ((i + 0.5) / w) * Math.PI * 2;
+      const [r, g, b] = colorAt(kind, cl * Math.cos(lon), y, cl * Math.sin(lon), lat, lon);
+      const k = (j * w + i) * 4;
+      img.data[k] = r; img.data[k + 1] = g; img.data[k + 2] = b; img.data[k + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  texCache.set(key, t);
+  return t;
+}
+
+let ringTex: THREE.CanvasTexture | null = null;
+function saturnRingTexture() {
+  if (ringTex) return ringTex;
+  const cv = document.createElement("canvas");
+  cv.width = 512; cv.height = 4;
+  const ctx = cv.getContext("2d")!;
+  const img = ctx.createImageData(512, 4);
+  for (let i = 0; i < 512; i++) {
+    const t = i / 511;
+    let a = 0.15 + 0.85 * vn(t * 60, 1, 2);
+    if (t < 0.12) a *= 0.25;
+    if (t > 0.5 && t < 0.56) a *= 0.05;
+    if (t > 0.97) a *= 0.2;
+    const c = mix([160, 140, 110], [235, 215, 170], vn(t * 24, 4, 5));
+    for (let j = 0; j < 4; j++) { const k = (j * 512 + i) * 4; img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = Math.min(1, a) * 235; }
+  }
+  ctx.putImageData(img, 0, 0);
+  ringTex = new THREE.CanvasTexture(cv);
+  ringTex.colorSpace = THREE.SRGBColorSpace;
+  return ringTex;
+}
+
+function SaturnRings({ size, op }: { size: number; op: number }) {
+  const geo = useMemo(() => {
+    const g = new THREE.RingGeometry(size * 1.3, size * 2.2, 96, 1);
+    const pos = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      const r = Math.hypot(pos.getX(i), pos.getY(i));
+      uv.setXY(i, (r - size * 1.3) / (size * 0.9), 0.5);
+    }
+    return g;
+  }, [size]);
+  return (
+    <mesh geometry={geo} rotation={[Math.PI / 2 - 0.45, 0, 0.25]}>
+      <meshBasicMaterial map={saturnRingTexture()} transparent opacity={op} side={THREE.DoubleSide} depthWrite={false} />
+    </mesh>
+  );
+}
+
+const BAR_LOOKS: Look[] = ["earth", "jupiter", "saturn", "mars", "neptune", "venus"];
+const TOOL_LOOKS: Look[] = ["moon", "mercury", "io", "europa", "titan", "pluto", "ganymede", "callisto", "uranus", "moon", "mercury", "io", "europa", "titan", "ganymede", "pluto", "callisto", "uranus", "neptune"];
+
 const idOf = (s: Sel) => (!s ? "" : s.kind === "bar" ? `bar${s.i}` : `tool${s.name}`);
 
-function Planet({ id, radius, speed, phase, tilt, size, color, label, sub, ring, dim, shared, onPick, big, compact }: {
-  compact?: boolean; id: string; radius: number; speed: number; phase: number; tilt: number; size: number; color: string; label: string; sub?: string; ring?: number; dim: boolean; shared: Shared; onPick: () => void; big: boolean;
+function Planet({ look, id, radius, speed, phase, tilt, size, color, label, sub, ring, dim, shared, onPick, big, compact }: {
+  look: Look; compact?: boolean; id: string; radius: number; speed: number; phase: number; tilt: number; size: number; color: string; label: string; sub?: string; ring?: number; dim: boolean; shared: Shared; onPick: () => void; big: boolean;
 }) {
   const orbit = useRef<THREE.Group>(null);
   const body = useRef<THREE.Mesh>(null);
@@ -72,6 +279,8 @@ function Planet({ id, radius, speed, phase, tilt, size, color, label, sub, ring,
   const ang = useRef(phase);
   const wp = useRef(new THREE.Vector3());
   const [hov, setHov] = useState(false);
+  const tex = useMemo(() => planetTexture(look, !!big), [look, big]);
+  const moon = useRef<THREE.Group>(null);
   useFrame((state, dt) => {
     if (!shared.hasFocus) ang.current += dt * speed;
     if (pos.current) pos.current.position.set(Math.cos(ang.current) * radius, 0, Math.sin(ang.current) * radius);
@@ -80,6 +289,7 @@ function Planet({ id, radius, speed, phase, tilt, size, color, label, sub, ring,
       const t = THREE.MathUtils.damp(body.current.scale.x, hov ? 1.35 : 1, 8, dt);
       body.current.scale.setScalar(t);
     }
+    if (moon.current) { const a = state.clock.elapsedTime * 1.4; moon.current.position.set(Math.cos(a) * size * 2.1, Math.sin(a * 0.7) * size * 0.25, Math.sin(a) * size * 2.1); }
     if (idOf(shared.sel) === id && pos.current) {
       pos.current.getWorldPosition(wp.current);
       shared.focus.copy(wp.current);
@@ -94,27 +304,38 @@ function Planet({ id, radius, speed, phase, tilt, size, color, label, sub, ring,
         <meshBasicMaterial color={color} transparent opacity={dim ? 0.05 : big ? 0.28 : 0.16} />
       </mesh>
       <group ref={pos}>
-        <mesh
-          ref={body}
-          onClick={(e) => { e.stopPropagation(); onPick(); }}
-          onPointerOver={(e) => { e.stopPropagation(); setHov(true); document.body.style.cursor = "pointer"; }}
-          onPointerOut={() => { setHov(false); document.body.style.cursor = ""; }}
-        >
+        <group rotation={[0, 0, look === "earth" ? 0.41 : look === "uranus" ? 1.4 : 0.15]}>
+          <mesh
+            ref={body}
+            onClick={(e) => { e.stopPropagation(); onPick(); }}
+            onPointerOver={(e) => { e.stopPropagation(); setHov(true); document.body.style.cursor = "pointer"; }}
+            onPointerOut={() => { setHov(false); document.body.style.cursor = ""; }}
+          >
+            <sphereGeometry args={[size, big ? 48 : 32, big ? 48 : 32]} />
+            <meshStandardMaterial map={tex} roughness={0.9} metalness={0} emissive="#ffffff" emissiveMap={tex} emissiveIntensity={0.18} transparent opacity={op} />
+          </mesh>
+        </group>
+        <mesh scale={1.12}>
           <sphereGeometry args={[size, 24, 24]} />
-          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={big ? 0.7 : 0.9} roughness={0.35} metalness={0.2} transparent opacity={op} />
+          <meshBasicMaterial color={GLOW[look]} transparent opacity={dim ? 0.02 : look === "earth" || look === "venus" ? 0.22 : 0.1} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.BackSide} />
         </mesh>
-        <mesh scale={1.6}>
-          <sphereGeometry args={[size, 16, 16]} />
-          <meshBasicMaterial color={color} transparent opacity={dim ? 0.02 : 0.13} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.BackSide} />
-        </mesh>
+        {look === "saturn" && <SaturnRings size={size} op={op} />}
+        {look === "earth" && (
+          <group ref={moon}>
+            <mesh>
+              <sphereGeometry args={[size * 0.27, 20, 20]} />
+              <meshStandardMaterial map={planetTexture("moon", false)} roughness={1} transparent opacity={op} />
+            </mesh>
+          </group>
+        )}
         {ring !== undefined && (
           <group rotation={[Math.PI / 2.3, 0.4, 0]}>
             <mesh>
-              <torusGeometry args={[size * 1.75, 0.035, 8, 64]} />
+              <torusGeometry args={[size * (look === "saturn" ? 2.6 : 1.75), 0.035, 8, 64]} />
               <meshBasicMaterial color="#ffffff" transparent opacity={0.12 * op} />
             </mesh>
             <mesh rotation={[0, 0, Math.PI / 2]}>
-              <torusGeometry args={[size * 1.75, 0.07, 8, 64, Math.PI * 2 * ring]} />
+              <torusGeometry args={[size * (look === "saturn" ? 2.6 : 1.75), 0.07, 8, 64, Math.PI * 2 * ring]} />
               <meshBasicMaterial color={color} transparent opacity={op} />
             </mesh>
           </group>
@@ -168,11 +389,12 @@ function Galaxy({ count }: { count: number }) {
 function Scene({ filter, shared, active, fine, onPick, portrait, count, locked }: {locked: boolean;  filter: Cat | null; shared: Shared; active: boolean; fine: boolean; onPick: (s: Sel) => void; portrait: boolean; count: number }) {
   const controls = useRef<OrbitControlsImpl>(null);
   const { camera } = useThree();
-  const home = useMemo(() => (portrait ? new THREE.Vector3(0, 30, 40) : new THREE.Vector3(0, 9, 20)), [portrait]);
+  const home = useMemo(() => (portrait ? new THREE.Vector3(0, 21, 28) : new THREE.Vector3(0, 9, 20)), [portrait]);
   const tmp = useMemo(() => new THREE.Vector3(), []);
   const lastSel = useRef<string>("");
   const init = useRef(false);
   const core = useRef<THREE.Mesh>(null);
+  const sunTex = useMemo(() => planetTexture("sun", true), []);
   useEffect(() => {
     const el = controls.current?.domElement as HTMLElement | undefined;
     if (el) el.style.touchAction = locked ? "pan-y" : "none";
@@ -183,7 +405,7 @@ function Scene({ filter, shared, active, fine, onPick, portrait, count, locked }
   }, [camera, home]);
   useFrame((state, dt) => {
     const c = controls.current;
-    if (core.current) { core.current.rotation.y += dt * 0.5; core.current.rotation.x += dt * 0.3; }
+    if (core.current) { core.current.rotation.y += dt * 0.08; }
     if (!c) return;
     const want = locked ? "pan-y" : "none";
     if ((c.domElement as HTMLElement).style.touchAction !== want) (c.domElement as HTMLElement).style.touchAction = want;
@@ -216,27 +438,32 @@ function Scene({ filter, shared, active, fine, onPick, portrait, count, locked }
   const bigDim = (cats: Cat[]) => !!filter && !cats.includes(filter);
   return (
     <>
-      <ambientLight intensity={0.5} />
-      <pointLight position={[0, 0, 0]} intensity={260} color="#fde68a" distance={60} decay={1.6} />
+      <ambientLight intensity={0.35} />
+      <pointLight position={[0, 0, 0]} intensity={130} color="#fff1d0" distance={80} decay={1.5} />
       <Stars radius={90} depth={50} count={portrait ? 1200 : 2500} factor={4} fade speed={0.5} />
       <Galaxy count={count} />
       <mesh ref={core}>
-        <icosahedronGeometry args={[1.1, 1]} />
-        <meshBasicMaterial color="#fde68a" wireframe />
+        <sphereGeometry args={[1.25, 48, 48]} />
+        <meshBasicMaterial map={sunTex} />
       </mesh>
-      <mesh>
-        <sphereGeometry args={[0.8, 24, 24]} />
-        <meshBasicMaterial color="#fff7d6" />
+      <mesh scale={1.18}>
+        <sphereGeometry args={[1.25, 32, 32]} />
+        <meshBasicMaterial color="#ff8a10" transparent opacity={0.16} blending={THREE.AdditiveBlending} depthWrite={false} />
       </mesh>
-      <mesh scale={2.6}>
-        <sphereGeometry args={[0.8, 24, 24]} />
-        <meshBasicMaterial color="#f59e0b" transparent opacity={0.16} blending={THREE.AdditiveBlending} depthWrite={false} />
+      <mesh scale={2.1}>
+        <sphereGeometry args={[1.25, 32, 32]} />
+        <meshBasicMaterial color="#ff7a00" transparent opacity={0.1} blending={THREE.AdditiveBlending} depthWrite={false} />
+      </mesh>
+      <mesh scale={3.2}>
+        <sphereGeometry args={[1.25, 24, 24]} />
+        <meshBasicMaterial color="#ffb040" transparent opacity={0.05} blending={THREE.AdditiveBlending} depthWrite={false} />
       </mesh>
       {BARS.map((b, i) => (
         <Planet
           key={b.name}
           id={`bar${i}`}
-          radius={3.2 + i * 0.85}
+          look={BAR_LOOKS[i]}
+          radius={3.6 + i * 0.95}
           speed={0.2 - i * 0.017}
           phase={i * 1.9}
           tilt={((i % 3) - 1) * 0.08}
@@ -257,11 +484,12 @@ function Scene({ filter, shared, active, fine, onPick, portrait, count, locked }
           <Planet
             key={s.name}
             id={`tool${s.name}`}
+            look={TOOL_LOOKS[SKILLS.indexOf(s)]}
             radius={CAT_R[cat.name]}
             speed={(ci % 2 ? -1 : 1) * (0.07 + ci * 0.008)}
             phase={(i / arr.length) * Math.PI * 2 + ci}
             tilt={(ci - 1.5) * 0.07}
-            size={0.26}
+            size={0.3}
             color={cat.color}
             label={s.name}
             dim={!!filter && filter !== cat.name}
@@ -342,7 +570,7 @@ export default function Skills() {
           My <span className="bg-gradient-to-r from-amber-200 via-cyan-300 to-violet-400 bg-clip-text text-transparent">skill galaxy</span>
         </h2>
         <p className="mt-3 max-w-xl text-sm text-slate-300 sm:text-base">
-          Big planets are my core skills, the ring around each one shows how deep I go. Small planets are my tools. Drag to spin, tap any planet to fly to it.
+          The big planets are my core skills, the ring around each one shows how deep I go. Small planets are my tools. Drag to spin, tap any planet to fly to it.
         </p>
         <div className="mt-6 flex flex-wrap gap-2">
           <button
