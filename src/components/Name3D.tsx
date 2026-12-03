@@ -7,7 +7,9 @@ import * as THREE from "three";
 
 const FONT = "/1-helvetiker_bold.typeface.json";
 
-type Drag = { active: boolean; id: number; x: number; y: number; vy: number; vx: number; px: number; py: number; touch: boolean };
+type Drag = { active: boolean; id: number; x: number; y: number; vy: number; vx: number; px: number; py: number; touch: boolean; reset: boolean; t: number };
+const AXIS_Y = new THREE.Vector3(0, 1, 0);
+const AXIS_X = new THREE.Vector3(1, 0, 0);
 
 /**
  * The name as real extruded 3D lettering. Drag with mouse or finger to spin it
@@ -17,9 +19,8 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
   const spin = useRef<THREE.Group>(null);
   const fit = useRef<THREE.Group>(null);
   const { viewport } = useThree();
-  const rotY = useRef(0);
-  const rotX = useRef(0);
-  const idle = useRef(0);
+  const q = useRef(new THREE.Quaternion());
+  const dq = useRef(new THREE.Quaternion());
 
   const frames = useRef(0);
   const lineRefs = useRef<(THREE.Group | null)[]>([]);
@@ -38,9 +39,8 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
     const f = fit.current;
     if (f && frames.current < 90) {
       frames.current++;
-      const ry = g.rotation.y;
-      const rx = g.rotation.x;
-      g.rotation.set(0, 0, 0);
+      const saved = g.quaternion.clone();
+      g.quaternion.identity();
       f.scale.setScalar(1);
       g.updateMatrixWorld(true);
       let ok = lineRefs.current.length === lines.length;
@@ -62,31 +62,43 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
         f.scale.setScalar(Math.min((viewport.width * 0.8) / w, (viewport.height * 0.75) / h));
         frames.current = 90;
       }
-      g.rotation.set(rx, ry, 0);
+      g.quaternion.copy(saved);
     }
+    // Free trackball rotation: every drag turns the name around the screen's
+    // vertical and horizontal axes, with no angle limit and no snap-back.
+    const K = 1;
+    if (d.reset) {
+      q.current.identity();
+      d.vx = 0;
+      d.vy = 0;
+      d.px = 0;
+      d.py = 0;
+      d.reset = false;
+    }
+    let ax = 0;
+    let ay = 0;
     if (d.active) {
-      idle.current = 0;
-      rotY.current += d.px;
-      rotX.current = Math.max(-0.9, Math.min(0.9, rotX.current + d.py));
+      ax = d.px * K;
+      ay = d.py * K;
       d.px = 0;
       d.py = 0;
     } else {
-      idle.current += dt;
-      // momentum
-      rotY.current += d.vx;
-      rotX.current = Math.max(-0.9, Math.min(0.9, rotX.current + d.vy));
-      d.vx *= 0.93;
-      d.vy *= 0.93;
-      // after a pause, ease the tilt back and drift slowly
-      if (idle.current > 2.5) {
-        rotX.current += (0 - rotX.current) * 0.03;
-        const home = Math.round(rotY.current / (Math.PI * 2)) * Math.PI * 2;
-        rotY.current += (home - rotY.current) * 0.03;
-      }
+      ax = d.vx * K;
+      ay = d.vy * K;
+      d.vx *= 0.94;
+      d.vy *= 0.94;
+      if (Math.abs(d.vx) < 0.0002) d.vx = 0;
+      if (Math.abs(d.vy) < 0.0002) d.vy = 0;
+    }
+    if (ax !== 0 || ay !== 0) {
+      dq.current.setFromAxisAngle(AXIS_Y, ax);
+      q.current.premultiply(dq.current);
+      dq.current.setFromAxisAngle(AXIS_X, ay);
+      q.current.premultiply(dq.current);
+      q.current.normalize();
     }
     const t = state.clock.elapsedTime;
-    g.rotation.y = rotY.current + Math.sin(t * 0.6) * 0.18;
-    g.rotation.x = rotX.current + Math.sin(t * 0.8) * 0.02;
+    g.quaternion.copy(q.current);
     g.position.y = Math.sin(t * 0.9) * 0.04;
   });
 
@@ -138,7 +150,7 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
 
 export default function Name3D() {
   const [narrow, setNarrow] = useState(false);
-  const drag = useRef<Drag>({ active: false, id: -1, x: 0, y: 0, vy: 0, vx: 0, px: 0, py: 0, touch: false });
+  const drag = useRef<Drag>({ active: false, id: -1, x: 0, y: 0, vy: 0, vx: 0, px: 0, py: 0, touch: false, reset: false, t: 0 });
   const wrap = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -155,9 +167,10 @@ export default function Name3D() {
       className="pointer-events-auto relative mt-2 w-full max-w-5xl cursor-grab select-none active:cursor-grabbing"
       style={{
         height: narrow ? "min(52vw, 260px)" : "clamp(150px, 20vw, 260px)",
-        // Vertical swipes scroll the page; horizontal drags spin the name.
-        touchAction: "pan-y",
+        // Dragging here spins the name freely in any direction.
+        touchAction: "none",
       }}
+      onDoubleClick={() => { drag.current.reset = true; }}
       role="img"
       aria-label="Hardik Sonawane, drag to rotate"
       onPointerDown={(e) => {
@@ -168,6 +181,7 @@ export default function Name3D() {
         d.y = e.clientY;
         d.vx = 0;
         d.vy = 0;
+        d.t = 0;
         d.touch = e.pointerType === "touch";
         (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
       }}
@@ -178,12 +192,18 @@ export default function Name3D() {
         const dy = e.clientY - d.y;
         d.x = e.clientX;
         d.y = e.clientY;
+        d.t = performance.now();
         d.vx = dx * 0.012;
-        d.vy = d.touch ? 0 : dy * 0.006;
+        d.vy = dy * 0.012;
         d.px += d.vx;
         d.py += d.vy;
       }}
-      onPointerUp={() => { drag.current.active = false; }}
+      onPointerUp={() => {
+        const d = drag.current;
+        d.active = false;
+        // Held still before letting go: no fling.
+        if (performance.now() - d.t > 90) { d.vx = 0; d.vy = 0; }
+      }}
       onPointerCancel={() => { drag.current.active = false; }}
     >
       <h1 className="sr-only">Hardik Sonawane</h1>
@@ -191,7 +211,7 @@ export default function Name3D() {
         camera={{ position: [0, 0, 30], fov: 13 }}
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: true }}
-        style={{ touchAction: "pan-y", background: "transparent" }}
+        style={{ touchAction: "none", background: "transparent" }}
       >
         <ambientLight intensity={0.5} />
         <directionalLight position={[4, 5, 6]} intensity={2.2} color="#e0fbff" />
