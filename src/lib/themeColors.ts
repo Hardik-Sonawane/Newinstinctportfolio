@@ -16,6 +16,7 @@ const DARK: Record<string, string> = {};
 for (const [hex, tok] of Object.entries(BASE)) DARK[tok] = hex;
 
 let cur: Record<string, string> = { ...DARK };
+let lightMode = false;
 let version = 0;
 const subs = new Set<() => void>();
 let started = false;
@@ -25,6 +26,7 @@ const FADE_MS = 600;
 function readTarget(): Record<string, string> {
   const cs = getComputedStyle(document.documentElement);
   const out: Record<string, string> = {};
+  lightMode = cs.getPropertyValue("--t-light-mode").trim() === "1";
   for (const t of TOKENS) {
     const v = cs.getPropertyValue("--t-" + t).trim();
     out[t] = v || DARK[t];
@@ -91,4 +93,9 @@ export function useThemeColors(): Record<string, string> {
   }, []);
   useSyncExternalStore(subscribe, () => version, () => 0);
   return cur;
+}
+
+/** Additive glow only works on dark backgrounds; light themes use normal blending. */
+export function blend(): THREE.Blending {
+  return lightMode ? THREE.NormalBlending : THREE.AdditiveBlending;
 }
