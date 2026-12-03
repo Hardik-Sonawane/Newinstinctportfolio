@@ -32,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem("hs-theme")==="cherry")document.documentElement.dataset.theme="cherry"}catch(e){}`,
+            __html: `try{var t=localStorage.getItem("hs-theme");if(t&&/^(cherry|emerald|ice|gold|rose|lime|pistachio|lavender|sand|white)$/.test(t))document.documentElement.dataset.theme=t}catch(e){}`,
           }}
         />
       </head>
