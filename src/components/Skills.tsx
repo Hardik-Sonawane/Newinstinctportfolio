@@ -9,10 +9,10 @@ import * as THREE from "three";
 type Cat = "AI/ML" | "Web" | "Data" | "Tools";
 
 const CATS: { name: Cat; color: string }[] = [
-  { name: "AI/ML", color: "#22d3ee" },
-  { name: "Web", color: "#a78bfa" },
-  { name: "Data", color: "#34d399" },
-  { name: "Tools", color: "#f472b6" },
+  { name: "AI/ML", color: "#a35cff" },
+  { name: "Web", color: "#c45cff" },
+  { name: "Data", color: "#7c5cff" },
+  { name: "Tools", color: "#e879f9" },
 ];
 
 const SKILLS: { name: string; cat: Cat }[] = [
@@ -38,12 +38,12 @@ const SKILLS: { name: string; cat: Cat }[] = [
 ];
 
 const BARS = [
-  { name: "Python & AI/ML", pct: 85, color: "#22d3ee" },
-  { name: "Computer Vision (OpenCV)", pct: 80, color: "#a78bfa" },
-  { name: "Data Science & EDA", pct: 80, color: "#34d399" },
-  { name: "Web Development", pct: 78, color: "#f472b6" },
-  { name: "Deep Learning (TensorFlow)", pct: 75, color: "#22d3ee" },
-  { name: "Flask / Node.js APIs", pct: 70, color: "#a78bfa" },
+  { name: "Python & AI/ML", pct: 85, color: "#a35cff" },
+  { name: "Computer Vision (OpenCV)", pct: 80, color: "#c45cff" },
+  { name: "Data Science & EDA", pct: 80, color: "#7c5cff" },
+  { name: "Web Development", pct: 78, color: "#e879f9" },
+  { name: "Deep Learning (TensorFlow)", pct: 75, color: "#a35cff" },
+  { name: "Flask / Node.js APIs", pct: 70, color: "#c45cff" },
 ];
 
 const colorOf = (c: Cat) => CATS.find((x) => x.name === c)!.color;
@@ -357,8 +357,8 @@ function Galaxy({ count }: { count: number }) {
     const p = new Float32Array(count * 3);
     const c = new Float32Array(count * 3);
     const inner = new THREE.Color("#fde68a");
-    const mid = new THREE.Color("#a78bfa");
-    const outer = new THREE.Color("#22d3ee");
+    const mid = new THREE.Color("#c45cff");
+    const outer = new THREE.Color("#a35cff");
     const col = new THREE.Color();
     for (let i = 0; i < count; i++) {
       const r = Math.pow(Math.random(), 0.7) * 26 + 1;
@@ -568,7 +568,7 @@ export default function Skills() {
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-0"
         style={{
-          background: "radial-gradient(ellipse 70% 50% at 25% 60%, rgba(76,29,149,0.22), transparent 70%), radial-gradient(ellipse 60% 45% at 80% 35%, rgba(30,20,60,0.25), transparent 70%), #02030a",
+          background: "radial-gradient(ellipse 70% 50% at 25% 60%, rgba(76,29,149,0.22), transparent 70%), radial-gradient(ellipse 60% 45% at 80% 35%, rgba(40,10,80,0.25), transparent 70%), #02030a",
           WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%)",
           maskImage: "linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%)",
         }}
