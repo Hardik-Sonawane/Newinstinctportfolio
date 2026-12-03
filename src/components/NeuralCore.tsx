@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useLowPower } from "./hooks";
 
-const PALETTE = ["#22d3ee", "#a78bfa", "#34d399", "#f472b6"].map((c) => new THREE.Color(c));
+const PALETTE = ["#a35cff", "#c45cff", "#7c5cff", "#e879f9"].map((c) => new THREE.Color(c));
 
 /** soft round glow sprite so points read as neurons, not squares */
 function makeGlowTexture() {
@@ -37,7 +37,7 @@ function Core({ small }: { small: boolean }) {
     <Float speed={1.5} floatIntensity={1}>
       <mesh ref={ref} scale={small ? 0.6 : 1}>
         <icosahedronGeometry args={[1.6, 3]} />
-        <meshStandardMaterial color="#22d3ee" emissive="#7c3aed" emissiveIntensity={1.2} wireframe />
+        <meshStandardMaterial color="#a35cff" emissive="#7c3aed" emissiveIntensity={1.2} wireframe />
       </mesh>
     </Float>
   );
@@ -194,7 +194,7 @@ function NeuronCloud({ small }: { small: boolean }) {
         <pointsMaterial
           size={0.3}
           map={glow ?? undefined}
-          color="#e6f6ff"
+          color="#f1e8ff"
           transparent
           opacity={0.9}
           sizeAttenuation
@@ -237,7 +237,7 @@ export default function NeuralCore() {
   // light fallback: no WebGL at all on weak devices
   if (low) {
     return (
-      <div className="h-full w-full bg-[#05070f] bg-[radial-gradient(circle_at_50%_38%,rgba(124,58,237,0.30),transparent_55%),radial-gradient(circle_at_72%_62%,rgba(34,211,238,0.16),transparent_50%),radial-gradient(circle_at_20%_75%,rgba(52,211,153,0.10),transparent_45%)]" />
+      <div className="h-full w-full bg-[#030006] bg-[radial-gradient(circle_at_50%_38%,rgba(124,58,237,0.30),transparent_55%),radial-gradient(circle_at_72%_62%,rgba(163,92,255,0.16),transparent_50%),radial-gradient(circle_at_20%_75%,rgba(124,92,255,0.10),transparent_45%)]" />
     );
   }
 
@@ -251,9 +251,9 @@ export default function NeuralCore() {
         dpr={[1, small ? 1.25 : 1.75]}
         gl={{ antialias: !small, powerPreference: "high-performance" }}
       >
-        <color attach="background" args={["#05070f"]} />
+        <color attach="background" args={["#030006"]} />
         <ambientLight intensity={0.6} />
-        <pointLight position={[5, 5, 5]} intensity={20} color="#22d3ee" />
+        <pointLight position={[5, 5, 5]} intensity={20} color="#a35cff" />
         <Stars radius={60} depth={40} count={small ? 900 : 1800} factor={3} fade />
         <Core small={small} />
         <NeuronCloud small={small} />
