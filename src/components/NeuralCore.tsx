@@ -4,7 +4,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { Float, Stars } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { tm, useThemeColors } from "@/lib/themeColors";
+import { tm, useThemeColors, blend } from "@/lib/themeColors";
 import { useLowPower } from "./hooks";
 
 const PAL_BASE = ["#a35cff", "#c45cff", "#7c5cff", "#e879f9"];
@@ -201,7 +201,7 @@ function NeuronCloud({ small }: { small: boolean }) {
           transparent
           opacity={0.95}
           sizeAttenuation
-          blending={THREE.AdditiveBlending}
+          blending={blend()}
           depthWrite={false}
         />
       </points>
@@ -210,7 +210,7 @@ function NeuronCloud({ small }: { small: boolean }) {
           vertexColors
           transparent
           opacity={0.32}
-          blending={THREE.AdditiveBlending}
+          blending={blend()}
           depthWrite={false}
         />
       </lineSegments>
@@ -222,7 +222,7 @@ function NeuronCloud({ small }: { small: boolean }) {
           transparent
           opacity={0.9}
           sizeAttenuation
-          blending={THREE.AdditiveBlending}
+          blending={blend()}
           depthWrite={false}
         />
       </points>
