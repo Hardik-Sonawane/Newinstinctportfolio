@@ -124,7 +124,7 @@ export default function NameParticles({ text = "Hardik Sonawane" }: { text?: str
       }
       for (let b = 0; b < BUCKETS; b++) {
         const arr = buckets[b];
-        ctx.fillStyle = `hsl(${185 + (b / BUCKETS) * 95},100%,68%)`;
+        ctx.fillStyle = `hsl(${268 + (b / BUCKETS) * 50},100%,68%)`;
         for (let i = 0; i < arr.length; i += 3) ctx.fillRect(arr[i], arr[i + 1], arr[i + 2], arr[i + 2]);
       }
     }
