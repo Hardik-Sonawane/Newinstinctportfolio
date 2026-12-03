@@ -29,7 +29,8 @@ function readTarget(): Record<string, string> {
   lightMode = cs.getPropertyValue("--t-light-mode").trim() === "1";
   for (const t of TOKENS) {
     const v = cs.getPropertyValue("--t-" + t).trim();
-    out[t] = v || DARK[t];
+    // CSS minifiers shorten #ccff00 to #cf0; always hand out full 6-digit hex (callers append alpha like "66")
+    out[t] = "#" + new THREE.Color(v || DARK[t]).getHexString();
   }
   return out;
 }
