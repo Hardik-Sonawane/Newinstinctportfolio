@@ -65,7 +65,7 @@ export default function Hero() {
       <div className="pointer-events-auto mt-10 flex flex-wrap items-center justify-center gap-4">
         <a
           href="#projects"
-          className="rounded-full bg-cyan-400 px-7 py-3 text-sm font-semibold text-[#05070f] shadow-[0_0_25px_rgba(34,211,238,0.5)] transition hover:scale-105 hover:bg-cyan-300"
+          className="rounded-full bg-cyan-400 px-7 py-3 text-sm font-semibold text-[#030006] shadow-[0_0_25px_rgba(163,92,255,0.5)] transition hover:scale-105 hover:bg-cyan-300"
         >
           Explore projects
         </a>
