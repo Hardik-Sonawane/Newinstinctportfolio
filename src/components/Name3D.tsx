@@ -73,6 +73,8 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
 
   const frames = useRef(0);
   const lineRefs = useRef<(THREE.Group | null)[]>([]);
+  const frontRefs = useRef<(THREE.Group | null)[]>([]);
+  const backRefs = useRef<(THREE.Group | null)[]>([]);
   const lastKey = useRef("");
   const key = `${viewport.width.toFixed(2)}x${viewport.height.toFixed(2)}:${lines.join("|")}`;
   if (key !== lastKey.current) {
@@ -95,13 +97,21 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
       let ok = lineRefs.current.length === lines.length;
       const gap = 1.35;
       lineRefs.current.forEach((lg, i) => {
-        if (!lg) { ok = false; return; }
+        const fr = frontRefs.current[i];
+        const br = backRefs.current[i];
+        if (!lg || !fr || !br) { ok = false; return; }
         lg.position.set(0, 0, 0);
+        fr.position.set(0, 0, 0);
+        br.position.set(0, 0, 0);
         lg.updateMatrixWorld(true);
-        const lb = new THREE.Box3().setFromObject(lg);
-        if (lb.isEmpty()) { ok = false; return; }
-        const c = lb.getCenter(new THREE.Vector3());
-        lg.position.set(-c.x, (lines.length - 1) * gap * 0.5 - i * gap - c.y, 0);
+        // Centre each face of the lettering on its own: the front copy and the
+        // 180-degree back copy must overlap exactly, not sit side by side.
+        const fb = new THREE.Box3().setFromObject(fr);
+        if (fb.isEmpty()) { ok = false; return; }
+        const c = fb.getCenter(new THREE.Vector3());
+        fr.position.set(-c.x, -c.y, 0);
+        br.position.set(-c.x, -c.y, 0);
+        lg.position.set(0, (lines.length - 1) * gap * 0.5 - i * gap, 0);
       });
       f.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(f);
@@ -153,9 +163,13 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
         <group>
           {lines.map((txt, i) => (
             <group key={txt} ref={(el) => { lineRefs.current[i] = el; }}>
-              <LineText txt={txt} />
-              <group rotation={[0, Math.PI, 0]}>
+              <group ref={(el) => { frontRefs.current[i] = el; }}>
                 <LineText txt={txt} />
+              </group>
+              <group rotation={[0, Math.PI, 0]}>
+                <group ref={(el) => { backRefs.current[i] = el; }}>
+                  <LineText txt={txt} />
+                </group>
               </group>
             </group>
           ))}
