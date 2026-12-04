@@ -7,17 +7,59 @@ import { tm, useThemeColors } from "@/lib/themeColors";
 import * as THREE from "three";
 
 const FONT = "/1-helvetiker_bold.typeface.json";
-// Drag rotation is limited to 180 degrees total on each axis (90 each way),
-// so the lettering can turn edge-on but its back side is never shown.
-const SPIN_LIMIT = Math.PI / 2;
+// Drag rotation is horizontal only: up to 180 degrees each way, so the name
+// can turn fully around to its back but never tilts up or down.
+const YAW_LIMIT = Math.PI;
 
 type Drag = { active: boolean; id: number; x: number; y: number; vy: number; vx: number; px: number; py: number; touch: boolean; reset: boolean; t: number };
 const AXIS_Y = new THREE.Vector3(0, 1, 0);
-const AXIS_X = new THREE.Vector3(1, 0, 0);
+
+/**
+ * One line of the lettering. Rendered twice, back to back: the second copy is
+ * rotated 180 degrees, so when the name is turned all the way around the side
+ * facing you still reads correctly instead of showing mirrored letter backs.
+ */
+function LineText({ txt }: { txt: string }) {
+  return (
+    <Text3D
+      font={FONT}
+      size={1}
+      height={0.34}
+      curveSegments={10}
+      bevelEnabled
+      bevelSize={0.022}
+      bevelThickness={0.045}
+      bevelSegments={4}
+      letterSpacing={0.03}
+    >
+      {txt}
+      <meshPhysicalMaterial
+        attach="material-0"
+        color={tm("#a35cff")}
+        emissive={tm("#06b6d4")}
+        emissiveIntensity={0.7}
+        metalness={0.3}
+        roughness={0.18}
+        clearcoat={1}
+        clearcoatRoughness={0.08}
+      />
+      <meshPhysicalMaterial
+        attach="material-1"
+        color={tm("#a855f7")}
+        emissive={tm("#6d28d9")}
+        emissiveIntensity={0.45}
+        metalness={0.6}
+        roughness={0.25}
+        clearcoat={1}
+      />
+    </Text3D>
+  );
+}
 
 /**
  * The name as real extruded 3D lettering. Drag with mouse or finger to spin it
- * up to 180 degrees; it keeps a little momentum, then drifts slowly on its own.
+ * left or right, up to a full half-turn either way; it keeps a little momentum,
+ * then drifts slowly on its own. It never tilts up or down.
  */
 function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<Drag> }) {
   useThemeColors();
@@ -26,9 +68,8 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
   const { viewport } = useThree();
   const q = useRef(new THREE.Quaternion());
   const dq = useRef(new THREE.Quaternion());
-  // Scalar yaw/pitch behind the quaternion, so the 180 degree limit is exact.
+  // Scalar yaw behind the quaternion, so the 180 degree limit is exact.
   const yaw = useRef(0);
-  const pitch = useRef(0);
 
   const frames = useRef(0);
   const lineRefs = useRef<(THREE.Group | null)[]>([]);
@@ -72,13 +113,12 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
       }
       g.quaternion.copy(saved);
     }
-    // Trackball rotation with a hard 180 degree limit: every drag turns the
-    // name around the screen's vertical and horizontal axes until it is
-    // edge-on, then stops; hitting the limit eats the fling in that direction.
+    // Horizontal rotation with a hard 180 degree limit each way: every drag
+    // turns the name around the screen's vertical axis until it faces fully
+    // backward, then stops; hitting the limit eats the fling.
     const K = 1;
     if (d.reset) {
       yaw.current = 0;
-      pitch.current = 0;
       q.current.identity();
       d.vx = 0;
       d.vy = 0;
@@ -87,32 +127,20 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
       d.reset = false;
     }
     let ax = 0;
-    let ay = 0;
     if (d.active) {
       ax = d.px * K;
-      ay = d.py * K;
       d.px = 0;
-      d.py = 0;
     } else {
       ax = d.vx * K;
-      ay = d.vy * K;
       d.vx *= 0.94;
-      d.vy *= 0.94;
       if (Math.abs(d.vx) < 0.0002) d.vx = 0;
-      if (Math.abs(d.vy) < 0.0002) d.vy = 0;
     }
-    if (ax !== 0 || ay !== 0) {
-      const newYaw = THREE.MathUtils.clamp(yaw.current + ax, -SPIN_LIMIT, SPIN_LIMIT);
-      const newPitch = THREE.MathUtils.clamp(pitch.current + ay, -SPIN_LIMIT, SPIN_LIMIT);
+    if (ax !== 0) {
+      const newYaw = THREE.MathUtils.clamp(yaw.current + ax, -YAW_LIMIT, YAW_LIMIT);
       if (newYaw !== yaw.current + ax) d.vx = 0;
-      if (newPitch !== pitch.current + ay) d.vy = 0;
       yaw.current = newYaw;
-      pitch.current = newPitch;
       dq.current.setFromAxisAngle(AXIS_Y, yaw.current);
       q.current.copy(dq.current);
-      dq.current.setFromAxisAngle(AXIS_X, pitch.current);
-      q.current.premultiply(dq.current);
-      q.current.normalize();
     }
     const t = state.clock.elapsedTime;
     g.quaternion.copy(q.current);
@@ -125,38 +153,10 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
         <group>
           {lines.map((txt, i) => (
             <group key={txt} ref={(el) => { lineRefs.current[i] = el; }}>
-              <Text3D
-                font={FONT}
-                size={1}
-                height={0.34}
-                curveSegments={10}
-                bevelEnabled
-                bevelSize={0.022}
-                bevelThickness={0.045}
-                bevelSegments={4}
-                letterSpacing={0.03}
-              >
-                {txt}
-                <meshPhysicalMaterial
-                  attach="material-0"
-                  color={tm("#a35cff")}
-                  emissive={tm("#06b6d4")}
-                  emissiveIntensity={0.7}
-                  metalness={0.3}
-                  roughness={0.18}
-                  clearcoat={1}
-                  clearcoatRoughness={0.08}
-                />
-                <meshPhysicalMaterial
-                  attach="material-1"
-                  color={tm("#a855f7")}
-                  emissive={tm("#6d28d9")}
-                  emissiveIntensity={0.45}
-                  metalness={0.6}
-                  roughness={0.25}
-                  clearcoat={1}
-                />
-              </Text3D>
+              <LineText txt={txt} />
+              <group rotation={[0, Math.PI, 0]}>
+                <LineText txt={txt} />
+              </group>
             </group>
           ))}
         </group>
@@ -185,8 +185,8 @@ export default function Name3D() {
       className="pointer-events-auto relative mt-2 w-full max-w-5xl cursor-grab select-none active:cursor-grabbing"
       style={{
         height: narrow ? "min(52vw, 260px)" : "clamp(150px, 20vw, 260px)",
-        // Dragging here spins the name up to 180 degrees.
-        touchAction: "none",
+        // Horizontal drags here spin the name; vertical swipes scroll the page.
+        touchAction: "pan-y",
       }}
       onDoubleClick={() => { drag.current.reset = true; }}
       role="img"
@@ -207,20 +207,17 @@ export default function Name3D() {
         const d = drag.current;
         if (!d.active || e.pointerId !== d.id) return;
         const dx = e.clientX - d.x;
-        const dy = e.clientY - d.y;
         d.x = e.clientX;
         d.y = e.clientY;
         d.t = performance.now();
         d.vx = dx * 0.012;
-        d.vy = dy * 0.012;
         d.px += d.vx;
-        d.py += d.vy;
       }}
       onPointerUp={() => {
         const d = drag.current;
         d.active = false;
         // Held still before letting go: no fling.
-        if (performance.now() - d.t > 90) { d.vx = 0; d.vy = 0; }
+        if (performance.now() - d.t > 90) { d.vx = 0; }
       }}
       onPointerCancel={() => { drag.current.active = false; }}
     >
@@ -229,7 +226,7 @@ export default function Name3D() {
         camera={{ position: [0, 0, 30], fov: 13 }}
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: true }}
-        style={{ touchAction: "none", background: "transparent" }}
+        style={{ touchAction: "pan-y", background: "transparent" }}
       >
         <ambientLight intensity={0.5} />
         <directionalLight position={[4, 5, 6]} intensity={2.2} color={tm("#f3eaff")} />
