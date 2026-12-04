@@ -16,8 +16,9 @@ const AXIS_Y = new THREE.Vector3(0, 1, 0);
 
 /**
  * One line of the lettering. Rendered twice, back to back: the second copy is
- * rotated 180 degrees, so when the name is turned all the way around the side
- * facing you still reads correctly instead of showing mirrored letter backs.
+ * rotated 180 degrees and only shown when the name is turned past 90 degrees,
+ * so the side facing you always reads correctly instead of showing a mirrored
+ * back, and the two copies never overlay each other.
  */
 function LineText({ txt }: { txt: string }) {
   return (
@@ -151,6 +152,15 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
       yaw.current = newYaw;
       dq.current.setFromAxisAngle(AXIS_Y, yaw.current);
       q.current.copy(dq.current);
+    }
+    // Show only the copy that faces the camera: the front copy on the front
+    // half-turn, the rotated copy on the back half-turn.
+    const frontFacing = Math.cos(yaw.current) >= 0;
+    for (let i = 0; i < frontRefs.current.length; i++) {
+      const fr = frontRefs.current[i];
+      const br = backRefs.current[i];
+      if (fr) fr.visible = frontFacing;
+      if (br) br.visible = !frontFacing;
     }
     const t = state.clock.elapsedTime;
     g.quaternion.copy(q.current);
