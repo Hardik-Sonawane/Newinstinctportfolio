@@ -5,6 +5,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { tm, useThemeColors, blend } from "@/lib/themeColors";
 import * as THREE from "three";
+import { isCoarse } from "./hooks";
 
 
 export type Pal = { a1: string; a2: string; a3: string; a4: string; core: string; light: string; star: string; glow: string };
@@ -336,9 +337,9 @@ export default function ContactScene() {
     >
       <Canvas
         frameloop={visible ? "always" : "never"}
-        dpr={[1, 1.75]}
+        dpr={[1, isCoarse() ? 1.25 : 1.75]}
         camera={{ position: [0, 0.9, 7.4], fov: 45 }}
-        gl={{ antialias: true, alpha: true }}
+        gl={{ antialias: !isCoarse(), alpha: true }}
         style={{ touchAction: "pan-y" }}
       >
         <ambientLight intensity={0.5} />
