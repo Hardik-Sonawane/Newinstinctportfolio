@@ -3,6 +3,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { isCoarse } from "./hooks";
 import { tm, useThemeColors, blend, isLight } from "@/lib/themeColors";
 
 type Item = { title: string; by: string; tag: string; group: "Certification" | "Achievement" };
@@ -354,9 +355,9 @@ export default function Credentials() {
           <div className="absolute inset-0" aria-hidden="true">
             <Canvas
               frameloop={near ? "always" : "never"}
-              dpr={[1, 1.5]}
+              dpr={[1, isCoarse() ? 1.25 : 1.5]}
               camera={{ fov: 58, position: [0, 0.3, DIST], near: 0.1, far: 60 }}
-              gl={{ antialias: true, powerPreference: "high-performance" }}
+              gl={{ antialias: !isCoarse(), powerPreference: "high-performance" }}
               onCreated={({ gl: r }) => r.setClearColor(tm("#030006"))}
             >
               <Scene shared={shared} onIndex={setActive} />
