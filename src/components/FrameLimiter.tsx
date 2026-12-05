@@ -1,29 +1,49 @@
 "use client";
 
-import { useEffect } from "react";
-import { useThree } from "@react-three/fiber";
+import { useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 
 /**
- * Caps a Canvas to `fps` frames per second. Use with `<Canvas frameloop="demand">`.
- * Phones render the heavy scenes at 30fps with steady frame pacing instead of
- * chasing 60 and stuttering; the GPU and battery get half the work.
+ * Keeps a Canvas sharp and smooth by measuring real frame time. It starts at
+ * the sharpest resolution the device allows and only steps the pixel ratio down
+ * when frames actually get slow, then back up when there is headroom again.
+ * If even the lowest step is slow, it flags the page (data-perf="low") so
+ * heavy CSS effects such as backdrop blur can switch off.
  */
-export default function FrameLimiter({ fps, active = true }: { fps: number; active?: boolean }) {
-  const invalidate = useThree((s) => s.invalidate);
-  useEffect(() => {
-    if (!active) return;
-    let raf = 0;
-    let last = 0;
-    const gap = 1000 / fps - 2;
-    const tick = (t: number) => {
-      raf = requestAnimationFrame(tick);
-      if (t - last >= gap) {
-        last = t;
-        invalidate();
+export default function AdaptiveQuality({ max, min = 1 }: { max: number; min?: number }) {
+  const setDpr = useThree((s) => s.setDpr);
+  const st = useRef({ t: 0, n: 0, level: max, calm: 0, wait: 3, warm: 0 });
+
+  useFrame((_, dt) => {
+    const s = st.current;
+    if (dt > 0.25) return; // tab was hidden or scene was paused
+    s.t += dt;
+    s.n++;
+    if (s.t < 1) return;
+    const ms = (s.t / s.n) * 1000;
+    s.t = 0;
+    s.n = 0;
+    if (s.warm < 2) { s.warm++; return; } // ignore start-up compile hitches
+    if (ms > 21) {
+      // under ~48fps: drop quality one step
+      s.calm = 0;
+      if (s.level > min) {
+        s.level = Math.max(min, +(s.level - 0.25).toFixed(2));
+        s.wait = Math.min(s.wait * 2, 24); // go back up more slowly next time
+        setDpr(s.level);
+      } else if (ms > 28) {
+        document.documentElement.dataset.perf = "low";
       }
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [fps, active, invalidate]);
+    } else if (ms < 18.5 && s.level < max) {
+      s.calm++;
+      if (s.calm >= s.wait) {
+        s.calm = 0;
+        s.level = Math.min(max, +(s.level + 0.25).toFixed(2));
+        setDpr(s.level);
+      }
+    } else {
+      s.calm = 0;
+    }
+  });
   return null;
 }
