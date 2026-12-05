@@ -5,6 +5,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, Text3D } from "@react-three/drei";
 import { tm, useThemeColors } from "@/lib/themeColors";
 import * as THREE from "three";
+import FrameLimiter from "./FrameLimiter";
 
 const FONT = "/1-helvetiker_bold.typeface.json";
 // Drag rotation is horizontal only: up to 180 degrees each way, so the name
@@ -192,6 +193,8 @@ function Name({ lines, drag }: { lines: string[]; drag: React.MutableRefObject<D
 export default function Name3D() {
   useThemeColors();
   const [narrow, setNarrow] = useState(false);
+  const [vis, setVis] = useState(true);
+  const [coarse, setCoarse] = useState(false);
   const drag = useRef<Drag>({ active: false, id: -1, x: 0, y: 0, vy: 0, vx: 0, px: 0, py: 0, touch: false, reset: false, t: 0 });
   const wrap = useRef<HTMLDivElement>(null);
 
@@ -200,7 +203,14 @@ export default function Name3D() {
     const on = () => setNarrow(mq.matches);
     on();
     mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
+    setCoarse(window.matchMedia("(pointer: coarse)").matches);
+    // stop rendering the name while the hero is scrolled out of view
+    const io = new IntersectionObserver(([e]) => setVis(e.isIntersecting), { rootMargin: "80px" });
+    if (wrap.current) io.observe(wrap.current);
+    return () => {
+      mq.removeEventListener("change", on);
+      io.disconnect();
+    };
   }, []);
 
   return (
@@ -248,16 +258,18 @@ export default function Name3D() {
       <h1 className="sr-only">Hardik Sonawane</h1>
       <Canvas
         camera={{ position: [0, 0, 30], fov: 13 }}
-        dpr={[1, 2]}
+        dpr={[1, coarse ? 1.5 : 2]}
+        frameloop={!vis ? "never" : coarse ? "demand" : "always"}
         gl={{ antialias: true, alpha: true }}
         style={{ touchAction: "pan-y", background: "transparent" }}
       >
+        {coarse && <FrameLimiter fps={30} active={vis} />}
         <ambientLight intensity={0.5} />
         <directionalLight position={[4, 5, 6]} intensity={2.2} color={tm("#f3eaff")} />
         <pointLight position={[-6, -2, 4]} intensity={40} color={tm("#c45cff")} />
         <pointLight position={[6, 2, -3]} intensity={30} color={tm("#a35cff")} />
         <Suspense fallback={null}>
-          <Environment resolution={128}>
+          <Environment resolution={coarse ? 64 : 128}>
             <Lightformer form="rect" intensity={4} color={tm("#c9a2ff")} position={[0, 4, 4]} scale={[10, 3, 1]} />
             <Lightformer form="rect" intensity={3} color={tm("#c4b5fd")} position={[-5, 0, 3]} scale={[3, 6, 1]} />
             <Lightformer form="rect" intensity={2} color="#ffffff" position={[5, -2, 3]} scale={[3, 4, 1]} />
