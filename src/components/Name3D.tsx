@@ -3,12 +3,12 @@
 import { Suspense, memo, useEffect, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, Text3D } from "@react-three/drei";
-import { tm, useThemeColors } from "@/lib/themeColors";
+import { tm, isLight, useThemeColors } from "@/lib/themeColors";
 import * as THREE from "three";
 import AdaptiveQuality from "./FrameLimiter";
 
 const DPR_MAX = typeof window === "undefined" ? 2 : Math.min(2, Math.max(1, window.devicePixelRatio || 1));
-const FONT = "/1-helvetiker_bold.typeface.json";
+const FONT = "/fonts/droid_sans_bold.typeface.json";
 // Drag rotation is horizontal only: up to 180 degrees each way, so the name
 // can turn fully around to its back but never tilts up or down.
 const YAW_LIMIT = Math.PI;
@@ -23,38 +23,16 @@ const AXIS_Y = new THREE.Vector3(0, 1, 0);
  * back, and the two copies never overlay each other.
  */
 function LineText({ txt }: { txt: string }) {
+  // Crisp solid lettering: thin extrusion, matte, a little self-light so it never looks muddy.
+  // Colours come from theme tokens, so every theme gets its own.
+  const light = isLight();
+  const face = light ? tm("#a35cff") : tm("#c79bff");
+  const side = light ? tm("#7c3aed") : tm("#a35cff");
   return (
-    <Text3D
-      font={FONT}
-      size={1}
-      height={0.34}
-      curveSegments={10}
-      bevelEnabled
-      bevelSize={0.022}
-      bevelThickness={0.045}
-      bevelSegments={4}
-      letterSpacing={0.03}
-    >
+    <Text3D font={FONT} size={1} height={0.16} curveSegments={16} bevelEnabled bevelSize={0.008} bevelThickness={0.015} bevelSegments={2} letterSpacing={0.04}>
       {txt}
-      <meshPhysicalMaterial
-        attach="material-0"
-        color={tm("#a35cff")}
-        emissive={tm("#06b6d4")}
-        emissiveIntensity={0.7}
-        metalness={0.3}
-        roughness={0.18}
-        clearcoat={1}
-        clearcoatRoughness={0.08}
-      />
-      <meshPhysicalMaterial
-        attach="material-1"
-        color={tm("#a855f7")}
-        emissive={tm("#6d28d9")}
-        emissiveIntensity={0.45}
-        metalness={0.6}
-        roughness={0.25}
-        clearcoat={1}
-      />
+      <meshStandardMaterial attach="material-0" color={face} emissive={face} emissiveIntensity={0.18} metalness={0.05} roughness={0.42} />
+      <meshStandardMaterial attach="material-1" color={side} metalness={0.1} roughness={0.5} />
     </Text3D>
   );
 }
