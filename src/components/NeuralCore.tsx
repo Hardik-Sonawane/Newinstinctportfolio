@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { tm, useThemeColors, blend } from "@/lib/themeColors";
 import { useLowPower } from "./hooks";
+import FrameLimiter from "./FrameLimiter";
 
 const PAL_BASE = ["#a35cff", "#c45cff", "#7c5cff", "#e879f9"];
 
@@ -235,12 +236,17 @@ export default function NeuralCore() {
   const low = useLowPower();
   const [small, setSmall] = useState(false);
   const [dim, setDim] = useState(false);
+  // Pause the background scene while the opaque Credentials section covers the whole screen.
+  const [covered, setCovered] = useState(false);
+  const [coarse, setCoarse] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 640px)");
     const on = () => setSmall(mq.matches);
     on();
     mq.addEventListener("change", on);
+    setCoarse(window.matchMedia("(pointer: coarse)").matches);
+    const cred = document.getElementById("credentials");
     let raf = 0;
     const onScroll = () => {
       if (raf) return;
@@ -248,6 +254,10 @@ export default function NeuralCore() {
         raf = 0;
         // soften the field once the hero is behind so content stays readable
         setDim(window.scrollY > window.innerHeight * 0.7);
+        if (cred) {
+          const r = cred.getBoundingClientRect();
+          setCovered(r.top <= -10 && r.bottom >= window.innerHeight + 10);
+        }
       });
     };
     onScroll();
@@ -273,9 +283,11 @@ export default function NeuralCore() {
     >
       <Canvas
         camera={{ position: [0, 0, 6], fov: 55 }}
-        dpr={[1, small ? 1.25 : 1.75]}
-        gl={{ antialias: !small, powerPreference: "high-performance" }}
+        dpr={[1, coarse || small ? 1 : 1.75]}
+        frameloop={covered ? "never" : coarse || small ? "demand" : "always"}
+        gl={{ antialias: !(coarse || small), powerPreference: "high-performance" }}
       >
+        {(coarse || small) && <FrameLimiter fps={30} active={!covered} />}
         <color attach="background" args={[tm("#030006")]} />
         <ambientLight intensity={0.6} />
         <pointLight position={[5, 5, 5]} intensity={20} color={tm("#a35cff")} />
