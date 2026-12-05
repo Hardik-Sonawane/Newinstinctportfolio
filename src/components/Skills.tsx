@@ -6,7 +6,8 @@ import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { tm, useThemeColors, blend, isLight } from "@/lib/themeColors";
 import * as THREE from "three";
-import { isCoarse } from "./hooks";
+import { dprMax } from "./hooks";
+import AdaptiveQuality from "./FrameLimiter";
 
 type Cat = "AI/ML" | "Web" | "Data" | "Tools";
 
@@ -633,11 +634,12 @@ export default function Skills() {
       >
         <Canvas
           camera={{ position: [0, 11, 26], fov: portrait ? 58 : 48 }}
-          dpr={[1, isCoarse() ? 1.25 : 1.5]}
+          dpr={[1, dprMax(1.5)]}
           frameloop={inView ? "always" : "never"}
           style={{ touchAction: touchLocked ? "pan-y" : "none" }}
           onPointerMissed={() => { if (shared.hasFocus) { /* keep focus until Back */ } }}
         >
+          <AdaptiveQuality max={dprMax(1.5)} />
           <Scene filter={filter} shared={shared} active={active} fine={fine} onPick={pick} portrait={portrait} count={portrait ? 3500 : 7000} locked={touchLocked} />
         </Canvas>
       </div>
