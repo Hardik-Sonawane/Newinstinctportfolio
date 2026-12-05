@@ -47,3 +47,8 @@ export function useShortScreen(maxHeight = 680) {
 export function isCoarse() {
   return typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 }
+
+/** Sharpest pixel ratio worth rendering at: the device's own, up to `cap`. */
+export function dprMax(cap: number) {
+  return typeof window === "undefined" ? cap : Math.min(cap, Math.max(1, window.devicePixelRatio || 1));
+}
