@@ -45,7 +45,9 @@ export default function SunsetScroll() {
       const [warm, dusk, night] = palette;
       const c = p < 0.5 ? mix(warm, dusk, p / 0.5) : mix(dusk, night, (p - 0.5) / 0.5);
       const top = p < 0.5 ? mix(dusk, night, p * 0.6) : mix(night, night, 1);
-      const alpha = light ? 0.12 + 0.34 * p : 0.3 + 0.6 * p;
+      // top of page stays at the theme's normal look; darkening builds as you scroll
+      const q = Math.pow(p, 0.9);
+      const alpha = light ? 0.02 + 0.42 * q : 0.02 + 0.9 * q;
       if (sky.current) {
         sky.current.style.opacity = "1";
         sky.current.style.background = `linear-gradient(180deg, ${css(top, alpha)} 0%, ${css(c, alpha * 0.9)} 70%, ${css(warm, alpha * (1 - p))} 100%)`;
@@ -53,7 +55,7 @@ export default function SunsetScroll() {
       if (sun.current) {
         // sun sinks below the bottom edge as you scroll, glow fades into dusk
         const y = 82 + p * 70;
-        const fade = clamp(1 - p * 1.35);
+        const fade = clamp(1 - p * 1.35) * (0.22 + 0.78 * clamp(p * 4)) * (p < 0.04 ? 0.35 : 1);
         sun.current.style.background = `radial-gradient(circle at 50% ${y}%, ${css(mix(warm, [255, 255, 255], 0.35), (light ? 0.5 : 0.85) * fade)} 0%, ${css(warm, (light ? 0.35 : 0.55) * fade)} 14%, ${css(c, 0.25 * fade)} 38%, transparent 62%)`;
       }
       if (stars.current) {
