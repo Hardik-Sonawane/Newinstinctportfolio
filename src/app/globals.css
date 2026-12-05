@@ -779,10 +779,10 @@ body {
   color-scheme: dark;
 }
 
-/* Phones and tablets: live backdrop blur over WebGL is the most expensive thing the page does. Cards are already mostly opaque. */
-@media (pointer: coarse) {
-  [class*="backdrop-blur"], .cs-wrap *, .cs-wrap {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
+/* Only when the phone is measured to be struggling: drop live backdrop blur over WebGL. */
+:root[data-perf="low"] [class*="backdrop-blur"],
+:root[data-perf="low"] .cs-wrap,
+:root[data-perf="low"] .cs-wrap * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
