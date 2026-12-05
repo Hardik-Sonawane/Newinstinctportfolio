@@ -42,3 +42,8 @@ export function useShortScreen(maxHeight = 680) {
   }, [maxHeight]);
   return short;
 }
+
+/** True on touch-first devices (phones, tablets). Safe to call during render of client-only canvases. */
+export function isCoarse() {
+  return typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+}
