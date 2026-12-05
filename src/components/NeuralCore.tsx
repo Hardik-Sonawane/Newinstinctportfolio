@@ -5,8 +5,8 @@ import { Float, Stars } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { tm, useThemeColors, blend } from "@/lib/themeColors";
-import { useLowPower } from "./hooks";
-import FrameLimiter from "./FrameLimiter";
+import { useLowPower, dprMax } from "./hooks";
+import AdaptiveQuality from "./FrameLimiter";
 
 const PAL_BASE = ["#a35cff", "#c45cff", "#7c5cff", "#e879f9"];
 
@@ -283,11 +283,11 @@ export default function NeuralCore() {
     >
       <Canvas
         camera={{ position: [0, 0, 6], fov: 55 }}
-        dpr={[1, coarse || small ? 1 : 1.75]}
-        frameloop={covered ? "never" : coarse || small ? "demand" : "always"}
-        gl={{ antialias: !(coarse || small), powerPreference: "high-performance" }}
+        dpr={[1, dprMax(1.75)]}
+        frameloop={covered ? "never" : "always"}
+        gl={{ antialias: true, powerPreference: "high-performance" }}
       >
-        {(coarse || small) && <FrameLimiter fps={30} active={!covered} />}
+        <AdaptiveQuality max={dprMax(1.75)} />
         <color attach="background" args={[tm("#030006")]} />
         <ambientLight intensity={0.6} />
         <pointLight position={[5, 5, 5]} intensity={20} color={tm("#a35cff")} />
