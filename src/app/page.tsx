@@ -12,7 +12,7 @@ import SunsetScroll from "@/components/SunsetScroll";
 import SmoothScroll from "@/components/SmoothScroll";
 import ScrollFly, { Fly } from "@/components/ScrollFly";
 
-const NeuralCore = dynamic(() => import("@/components/NeuralCore"));
+const NeuralCore = dynamic(() => import("@/components/SpaceJourney"));
 
 export default function Home() {
   return (
