@@ -671,9 +671,28 @@ function PL({ href, children }: { href: string; children: ReactNode }) {
 
 /** A detail panel anchored to a 3D object; follows it on screen. */
 function AnchorPanel({ at, children }: { at: [number, number, number]; children: ReactNode }) {
+  // Narrow screens: pin the card to the bottom of the viewport so it is
+  // always fully visible even when its planet sits near a screen edge.
+  const narrow = typeof window !== "undefined" && window.innerWidth < 640;
   return (
     <Html position={at} center zIndexRange={[30, 0]} wrapperClass="univ-panel">
-      <div className="w-60" style={HALO}>{children}</div>
+      {narrow ? (
+        <div
+          style={{
+            ...HALO,
+            position: "fixed",
+            left: "50%",
+            bottom: 92,
+            transform: "translateX(-50%)",
+            width: "min(86vw, 340px)",
+            zIndex: 40,
+          }}
+        >
+          {children}
+        </div>
+      ) : (
+        <div className="w-60" style={HALO}>{children}</div>
+      )}
     </Html>
   );
 }
