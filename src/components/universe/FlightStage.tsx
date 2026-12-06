@@ -322,7 +322,11 @@ export default function FlightStage() {
         flight.y = y * (flight.n - 1);
         // light smoothing here; the scene adds its own damping on top
         flight.p += (flight.y - flight.p) * 0.18;
-        setS((prev) => (Math.abs(flight.p - prev) > 0.002 ? flight.p : prev));
+        // Skip React re-renders while nothing on screen could change: hero is
+        // gone and no stop is inside its fade window.
+        const p = flight.p;
+        const nearStop = p < 1.75 || Math.abs(p - Math.round(p)) < 0.5;
+        setS((prev) => (nearStop && Math.abs(p - prev) > 0.002 ? p : prev));
       }
       raf = requestAnimationFrame(loop);
     };
