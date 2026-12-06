@@ -184,7 +184,7 @@ const BODIES: Body[] = [
 const SUN_R = 13;
 
 function bodyPos(b: Body, i: number): THREE.Vector3 {
-  if (b.kind === "sun") return new THREE.Vector3(0, 1, 6 - (flight.n - 1) * GAP - 42);
+  if (b.kind === "sun") return new THREE.Vector3(0, 0.6, 6 - (flight.n - 1) * GAP - PLANET_AHEAD);
   if (b.stop != null) {
     const side = b.stop % 2 === 1 ? 1 : -1;
     return new THREE.Vector3(
@@ -416,7 +416,7 @@ function Scene({ small }: { small: boolean }) {
       {BODIES.map((b, i) =>
         b.kind === "sun" ? (
           <group key={i} ref={(el) => { planetRefs.current[i] = el; }}>
-            <mesh>
+            <mesh frustumCulled={false}>
               <sphereGeometry args={[SUN_R, small ? 32 : 48, small ? 22 : 32]} />
               <meshBasicMaterial color={tm("#ffd9a0")} fog={false} />
             </mesh>
@@ -487,7 +487,7 @@ export default function SpaceJourney() {
   return (
     <div className="h-full w-full">
       <Canvas
-        camera={{ position: [0, 0, 6], fov: 55, near: 0.1, far: 400 }}
+        camera={{ position: [0, 0, 6], fov: 55, near: 0.1, far: 700 }}
         dpr={[1, dprMax(1.75)]}
         frameloop="always"
         gl={{ antialias: true, powerPreference: "high-performance" }}
