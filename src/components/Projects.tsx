@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { tm, useThemeColors } from "@/lib/themeColors";
 import { useLowPower } from "./hooks";
 
-type Pod = {
+export type Pod = {
   title: string;
   tag: string;
   color: string;
@@ -14,7 +14,7 @@ type Pod = {
   github?: string;
 };
 
-const PODS: Pod[] = [
+export const PODS: Pod[] = [
   {
     title: "Plant Disease Detection",
     tag: "AI-Powered Agricultural Intelligence",
