@@ -205,9 +205,9 @@ function bodyPos(b: Body, i: number): THREE.Vector3 {
   if (b.stop != null) {
     const side = b.stop % 2 === 1 ? 1 : -1;
     return new THREE.Vector3(
-      side * (6.5 + b.r * 1.2),
+      side * (5.0 + b.r * 1.0),
       ((b.stop % 3) - 1) * (1.5 + b.r * 0.4),
-      6 - b.stop * GAP - 26
+      6 - b.stop * GAP - 17
     );
   }
   const side = i % 2 === 0 ? 1 : -1;
