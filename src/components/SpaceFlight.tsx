@@ -403,7 +403,7 @@ function Stage() {
           window.dispatchEvent(new Event("resize"));
         }
         const op =
-          d < 1.7 ? clamp((d - 0.32) / 1.0, 0, 1) : d <= 3.4 ? 1 : clamp((6.9 - d) / 3.5, 0, 1);
+          d < 1.7 ? clamp((d - 0.32) / 1.0, 0, 1) : d <= 3.4 ? 1 : clamp((5.15 - d) / 1.75, 0, 1);
         const drift = d > 2.2 ? (d - 2.2) * 34 * (j % 2 ? 1 : -1) : -(2.2 - d) * 26 * (j % 2 ? 1 : -1);
         el.style.transform = `translate3d(${drift.toFixed(2)}px, 0, ${(-off).toFixed(1)}px)`;
         el.style.opacity = op.toFixed(3);
