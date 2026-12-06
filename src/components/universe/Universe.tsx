@@ -205,7 +205,7 @@ function bodyPos(b: Body, i: number): THREE.Vector3 {
   if (b.stop != null) {
     const side = b.stop % 2 === 1 ? 1 : -1;
     return new THREE.Vector3(
-      side * (5.0 + b.r * 1.0),
+      side * (2.6 + b.r * 0.9),
       ((b.stop % 3) - 1) * (1.5 + b.r * 0.4),
       6 - b.stop * GAP - 17
     );
@@ -220,7 +220,7 @@ function useFlightCurve() {
     const pts: THREE.Vector3[] = [new THREE.Vector3(0, 0.6, 14)];
     for (let i = 0; i < N; i++) {
       const side = i % 2 === 1 ? 1 : -1;
-      pts.push(new THREE.Vector3(side * -2.4, ((i % 3) - 1) * 0.8 + 0.2, 6 - i * GAP));
+      pts.push(new THREE.Vector3(side * 1.5, ((i % 3) - 1) * 0.8 + 0.2, 6 - i * GAP));
     }
     pts.push(new THREE.Vector3(0.4, 0, SUN_POS.z + 40));
     const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal", 0.5);
@@ -448,11 +448,11 @@ function Scene({ tier }: { tier: number }) {
       {/* The Sun: warm core + soft corona, theme-tinted */}
       <group position={SUN_POS}>
         <sprite renderOrder={-1} scale={[SUN_R * 6, SUN_R * 6, 1]}>
-          <spriteMaterial map={tex.glow} color={tm("#ffd9a0")} transparent opacity={0.75} blending={blend()} depthWrite={false} fog={false} />
+          <spriteMaterial map={tex.glow} color={tm("#ffd9a0")} transparent opacity={0.6} blending={blend()} depthWrite={false} />
         </sprite>
         <mesh>
           <sphereGeometry args={[SUN_R, tier === 0 ? 32 : 48, tier === 0 ? 22 : 32]} />
-          <meshBasicMaterial color={new THREE.Color(tm("#ffb25c")).multiplyScalar(2.0)} fog={false} toneMapped={false} />
+          <meshBasicMaterial color={new THREE.Color(tm("#ffb25c")).multiplyScalar(2.0)} toneMapped={false} />
         </mesh>
         <pointLight color="#ffb25c" intensity={1200} distance={0} decay={2} />
       </group>
@@ -469,7 +469,7 @@ function RingStones({ tex, count, radius, tilt }: { tex: THREE.BufferGeometry; c
     const r = rng(5);
     return Array.from({ length: count }, (_, i) => {
       const a = (i / count) * Math.PI * 2 + r() * 0.08;
-      const rad = radius * (1.45 + r() * 0.9);
+      const rad = radius * (1.05 + r() * 0.55);
       return { p: new THREE.Vector3(Math.cos(a) * rad, (r() - 0.5) * 0.22, Math.sin(a) * rad), s: 0.05 + r() * 0.1, rot: new THREE.Euler(r() * 3, r() * 3, r() * 3) };
     });
   }, [count, radius]);
