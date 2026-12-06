@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { tm, useThemeColors } from "@/lib/themeColors";
 import { useLowPower } from "./hooks";
 
-type Milestone = {
+export type Milestone = {
   when: string;
   title: string;
   place: string;
@@ -13,7 +13,7 @@ type Milestone = {
   color: string;
 };
 
-const MILESTONES: Milestone[] = [
+export const MILESTONES: Milestone[] = [
   {
     when: "2021 – 2022",
     title: "Higher Secondary (HSC)",
@@ -72,7 +72,7 @@ const MILESTONES: Milestone[] = [
   },
 ];
 
-const STATS = [
+export const STATS = [
   { v: "3", l: "AI systems built" },
   { v: "4+", l: "Real-time projects" },
   { v: "15+", l: "Tech stack depth" },
