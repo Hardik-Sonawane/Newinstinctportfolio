@@ -7,9 +7,9 @@ import { dprMax } from "./hooks";
 import AdaptiveQuality from "./FrameLimiter";
 import { tm, useThemeColors, blend, isLight } from "@/lib/themeColors";
 
-type Item = { title: string; by: string; tag: string; group: "Certification" | "Achievement" };
+export type Item = { title: string; by: string; tag: string; group: "Certification" | "Achievement" };
 
-const ITEMS: Item[] = [
+export const ITEMS: Item[] = [
   { group: "Certification", title: "Data Science Certification (300 Hours)", by: "Sanjivani College of Engineering", tag: "300 hrs" },
   { group: "Certification", title: "E-Business", by: "NPTEL (recognized certification)", tag: "NPTEL" },
   { group: "Certification", title: "Agentic AI Engineering Masterclass 2026", by: "Udemy", tag: "2026" },
@@ -19,7 +19,7 @@ const ITEMS: Item[] = [
   { group: "Achievement", title: "Copyright", by: "FSM-Based Chatbot with State Management", tag: "Copyright" },
 ];
 
-const LANGS = ["English · Professional", "Marathi · Native", "Hindi · Native"];
+export const LANGS = ["English · Professional", "Marathi · Native", "Hindi · Native"];
 const CYAN = "#a35cff";
 const VIOLET = "#c45cff";
 const N = ITEMS.length;
