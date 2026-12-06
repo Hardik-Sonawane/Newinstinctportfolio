@@ -2,7 +2,6 @@
 
 import { ReactNode, useEffect, useRef, useState } from "react";
 import Hero from "../Hero";
-import { SKILLS } from "../About";
 import { PODS } from "../Projects";
 import { MILESTONES } from "../Experience";
 import { ITEMS, LANGS } from "../Credentials";
@@ -17,6 +16,22 @@ import PerfHud from "./PerfHud";
  */
 
 export const flight = { y: 0, p: 0, n: 7 };
+
+// Inlined from About.tsx so this branch stays self-contained (main's About has no SKILLS export).
+const SKILLS = [
+  "Python",
+  "SQL",
+  "C++",
+  "JavaScript",
+  "TensorFlow",
+  "OpenCV",
+  "MediaPipe",
+  "YOLOv8",
+  "Generative AI",
+  "RAG",
+  "AI Agents",
+  "Power BI",
+];
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
