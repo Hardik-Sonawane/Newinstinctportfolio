@@ -404,13 +404,13 @@ function Scene({ tier }: { tier: number }) {
       if (!g) continue;
       g.position.copy(positions[i]);
       g.rotation.y = t * 0.05 + i;
-      g.visible = positions[i].z - cz > -6 && cz - positions[i].z < 112;
+      g.visible = positions[i].z - cz < 6 && cz - positions[i].z < 112;
     }
     for (let i = 0; i < moonRefs.current.length; i++) {
       const g = moonRefs.current[i];
       if (g) g.rotation.y = t * (0.05 + i * 0.013);
     }
-    if (sunRef.current) sunRef.current.visible = SUN_POS.z - cz > -14 && cz - SUN_POS.z < 118;
+    if (sunRef.current) sunRef.current.visible = SUN_POS.z - cz < 14 && cz - SUN_POS.z < 118;
     for (let i = 0; i < beltRefs.current.length; i++) {
       const m = beltRefs.current[i];
       if (m) m.visible = beltChunks[i].length > 0 && cz - beltChunks[i][0].zMax < 118;
