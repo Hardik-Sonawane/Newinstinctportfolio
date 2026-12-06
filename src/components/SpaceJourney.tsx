@@ -224,7 +224,7 @@ function Scene({ small }: { small: boolean }) {
       const z = 2 - (i / n) * (6 + SECTIONS.length * GAP) - r() * 4;
       const side = r() > 0.5 ? 1 : -1;
       const big = r() > 0.8;
-      const sc = big ? 1.6 + r() * 2.2 : 0.35 + r() * 0.9;
+      const sc = (big ? 1.6 + r() * 2.2 : 0.35 + r() * 0.9) * (z > -8 ? 0.55 : 1);
       return {
         p: new THREE.Vector3(side * (big ? 3.4 + r() * 6 : 2 + r() * 9), (r() - 0.5) * 12, z),
         s: new THREE.Vector3(sc * (0.8 + r() * 0.5), sc * (0.7 + r() * 0.5), sc * (0.8 + r() * 0.5)),
@@ -300,9 +300,11 @@ function Scene({ small }: { small: boolean }) {
       const g = planetRefs.current[i];
       if (!g) continue;
       const side = i % 2 === 0 ? 1 : -1;
+      const up = i % 3 === 1 ? -1 : 1;
       const R = (small ? 3.6 : 4.6) * PLANETS[i].r;
       g.scale.setScalar(R);
-      g.position.set(side * (R + 2.6 - (i % 3) * 0.5), ((i * 5) % 7 - 3) * 0.9, 6 - PASS[i] * GAP);
+      // above or below the flight path (portrait phones are tall, so they see it early)
+      g.position.set(side * (R * 0.4 + 1), up * (R * 0.95 + 1.2), 6 - PASS[i] * GAP);
       g.rotation.y = t * 0.05 + i;
     }
 
