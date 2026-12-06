@@ -8,7 +8,7 @@ const STATS = [
   { value: "15+", label: "Technologies" },
 ];
 
-const SKILLS = [
+export const SKILLS = [
   "Python",
   "SQL",
   "C++",
