@@ -544,7 +544,7 @@ function Scene({ tier }: { tier: number }) {
           )}
           {/* Detail panel anchored beside the planet; cycles its sub-objects. */}
           {b.stop === 3 && active?.stop === 3 && PODS[active.sub] && (
-            <AnchorPanel at={[(b.stop % 2 === 1 ? 1 : -1) * (b.r + 2.4), 0.6, 0]}>
+            <AnchorPanel at={panelSpot(b.r, b.stop)}>
               <PK>{`// project ${active.sub + 1} / ${PODS.length} · ${PODS[active.sub].tag}`}</PK>
               <PT>{PODS[active.sub].title}</PT>
               <PN>{PODS[active.sub].bullets[0]}</PN>
@@ -556,7 +556,7 @@ function Scene({ tier }: { tier: number }) {
             </AnchorPanel>
           )}
           {b.stop === 4 && active?.stop === 4 && MILESTONES[active.sub] && (
-            <AnchorPanel at={[(b.stop % 2 === 1 ? 1 : -1) * (b.r + 2.4), 0.6, 0]}>
+            <AnchorPanel at={panelSpot(b.r, b.stop)}>
               <PK>{`// ${MILESTONES[active.sub].when}`}</PK>
               <PT>{MILESTONES[active.sub].title}</PT>
               <PN>{MILESTONES[active.sub].place}</PN>
@@ -564,7 +564,7 @@ function Scene({ tier }: { tier: number }) {
             </AnchorPanel>
           )}
           {b.stop === 5 && active?.stop === 5 && ITEMS[active.sub] && (
-            <AnchorPanel at={[(b.stop % 2 === 1 ? 1 : -1) * (b.r + 2.4), 0.6, 0]}>
+            <AnchorPanel at={panelSpot(b.r, b.stop)}>
               <PK>{`// ${ITEMS[active.sub].group}`}</PK>
               <PT>{ITEMS[active.sub].title}</PT>
               <PN>{ITEMS[active.sub].by}</PN>
@@ -572,7 +572,7 @@ function Scene({ tier }: { tier: number }) {
           )}
           {/* About panel anchored beside Neptune. */}
           {b.stop === 1 && active?.stop === 1 && (
-            <AnchorPanel at={[(b.stop % 2 === 1 ? 1 : -1) * (b.r + 2.4), 0.4, 0]}>
+            <AnchorPanel at={panelSpot(b.r, b.stop)}>
               <PK>{"// Neptune · About"}</PK>
               <PT>Hardik Sonawane</PT>
               <PN>AI/ML engineer and data scientist. I build AI that sees, learns and moves: computer vision, deep learning and full-stack products around them.</PN>
@@ -587,7 +587,7 @@ function Scene({ tier }: { tier: number }) {
       <group position={SUN_POS} ref={sunRef}>
         <Label kick="// 06 · The Sun" title="Contact" position={[0, SUN_R + 2.6, 0]} scale={1.2} />
         {active?.stop === 6 && (
-          <AnchorPanel at={[SUN_R + 3.2, 0.5, 0]}>
+          <AnchorPanel at={panelSpot(SUN_R, 1)}>
             <PK>{"// open a channel"}</PK>
             <PT>The Sun answers every frequency</PT>
             <PN>Internships and junior roles in AI/ML, Computer Vision and Data Science.</PN>
@@ -672,10 +672,16 @@ function PL({ href, children }: { href: string; children: ReactNode }) {
 /** A detail panel anchored to a 3D object; follows it on screen. */
 function AnchorPanel({ at, children }: { at: [number, number, number]; children: ReactNode }) {
   return (
-    <Html position={at} zIndexRange={[30, 0]} wrapperClass="univ-panel">
+    <Html position={at} center zIndexRange={[30, 0]} wrapperClass="univ-panel">
       <div className="w-60" style={HALO}>{children}</div>
     </Html>
   );
+}
+
+/** Panel anchor: beside the planet on wide screens, below it on narrow ones. */
+function panelSpot(r: number, stop: number): [number, number, number] {
+  if (typeof window !== "undefined" && window.innerWidth < 640) return [0, -(r + 3.0), 0];
+  return [(stop % 2 === 1 ? 1 : -1) * (r + 2.4), 0.6, 0];
 }
 
 /** Saturn's ring of project stones: one instanced mesh. */
