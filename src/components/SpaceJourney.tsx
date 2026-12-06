@@ -420,14 +420,9 @@ function Scene({ small }: { small: boolean }) {
           <group key={i} ref={(el) => { planetRefs.current[i] = el; }}>
             <mesh frustumCulled={false}>
               <sphereGeometry args={[SUN_R, small ? 32 : 48, small ? 22 : 32]} />
-              <meshBasicMaterial color={"#ffb347"} fog={false} toneMapped={false} />
+              <meshBasicMaterial color={new THREE.Color(3, 2.1, 1.1)} fog={false} toneMapped={false} />
             </mesh>
-            <sprite scale={[SUN_R * 5, SUN_R * 5, 1]}>
-              <spriteMaterial map={tex.glow} color={"#ff9d5c"} transparent opacity={light ? 0.5 : 0.75} depthWrite={false} blending={blend()} fog={false} />
-            </sprite>
-            <sprite scale={[SUN_R * 2.4, SUN_R * 2.4, 1]}>
-              <spriteMaterial map={tex.glow} color={"#fff3d6"} transparent opacity={0.9} depthWrite={false} blending={blend()} fog={false} />
-            </sprite>
+            <pointLight color="#ffb25c" intensity={small ? 900 : 1400} distance={0} decay={2} />
           </group>
         ) : (
           <group key={i} ref={(el) => { planetRefs.current[i] = el; }} scale={b.r}>
