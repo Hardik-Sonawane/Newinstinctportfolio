@@ -17,7 +17,7 @@ export default function Home() {
       >
         Skip to content
       </a>
-      <div className="fixed inset-0 z-0" aria-hidden="true">
+      <div className="fixed inset-0 z-[2]" aria-hidden="true">
         <SpaceJourney />
       </div>
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,var(--t-bg)_100%)]" />
