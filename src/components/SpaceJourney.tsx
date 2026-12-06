@@ -346,7 +346,7 @@ function Scene({ small }: { small: boolean }) {
       </points>
 
       <instancedMesh ref={rocks} args={[tex.rock, undefined, rockData.length]} frustumCulled={false}>
-        <meshStandardMaterial color={tm("#b4c0d6")} roughness={0.95} metalness={0.05} flatShading />
+        <meshStandardMaterial color={new THREE.Color(tm("#b4c0d6")).multiplyScalar(light ? 0.6 : 0.5)} roughness={0.95} metalness={0.05} flatShading />
       </instancedMesh>
 
       {PLANETS.map((p, i) => (
