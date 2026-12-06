@@ -231,7 +231,7 @@ function useFlightCurve() {
       const side = i % 2 === 1 ? 1 : -1;
       pts.push(new THREE.Vector3(side * 1.5, ((i % 3) - 1) * 0.8 + 0.2, 6 - i * GAP));
     }
-    pts.push(new THREE.Vector3(0.4, 0, SUN_POS.z + 52));
+    pts.push(new THREE.Vector3(0.4, 0, SUN_POS.z + 60));
     const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal", 0.5);
     curve.arcLengthDivisions = 400;
     return curve;
