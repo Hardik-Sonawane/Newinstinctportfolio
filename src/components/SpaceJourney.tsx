@@ -185,7 +185,7 @@ const BODIES: Body[] = [
 const SUN_R = 13;
 
 function bodyPos(b: Body, i: number): THREE.Vector3 {
-  if (b.kind === "sun") return new THREE.Vector3(0, 0.6, 6 - (flight.n - 1) * GAP - PLANET_AHEAD);
+  if (b.kind === "sun") return new THREE.Vector3(0, 0.6, 6 - (flight.n - 1) * GAP - 45);
   if (b.stop != null) {
     const side = b.stop % 2 === 1 ? 1 : -1;
     return new THREE.Vector3(
@@ -200,8 +200,7 @@ function bodyPos(b: Body, i: number): THREE.Vector3 {
 
 function Scene({ small }: { small: boolean }) {
   useThemeColors();
-  const { camera, scene } = useThree();
-  useEffect(() => { (window as unknown as { __sj: unknown }).__sj = { scene, camera, flight }; }, [scene, camera]);
+  const { camera } = useThree();
   const light = isLight();
   const cam = useRef({ s: 0, v: 0, lastS: 0 });
   const planetRefs = useRef<(THREE.Group | null)[]>([]);
@@ -223,7 +222,7 @@ function Scene({ small }: { small: boolean }) {
   );
 
   const positions = useMemo(() => BODIES.map((b, i) => bodyPos(b, i)), []);
-  const sunZ = 6 - (flight.n - 1) * GAP - 70;
+  const sunZ = 6 - (flight.n - 1) * GAP - 45;
 
   // orbit rings: one thin circle per stop planet, centered on the Sun,
   // so crossing the circle means crossing that planet's distance from the Sun
@@ -420,7 +419,7 @@ function Scene({ small }: { small: boolean }) {
           <group key={i} ref={(el) => { planetRefs.current[i] = el; }}>
             <mesh frustumCulled={false}>
               <sphereGeometry args={[SUN_R, small ? 32 : 48, small ? 22 : 32]} />
-              <meshBasicMaterial color={new THREE.Color(3, 2.1, 1.1)} fog={false} toneMapped={false} />
+              <meshBasicMaterial color={new THREE.Color(2.4, 1.8, 1.05)} fog={false} toneMapped={false} />
             </mesh>
             <pointLight color="#ffb25c" intensity={small ? 900 : 1400} distance={0} decay={2} />
           </group>
