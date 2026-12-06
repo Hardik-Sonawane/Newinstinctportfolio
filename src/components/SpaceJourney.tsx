@@ -17,7 +17,7 @@ import AdaptiveQuality from "./FrameLimiter";
 
 const SECTIONS = ["about", "skills", "projects", "experience", "credentials", "contact"];
 const GAP = 44; // distance between stops
-const PASS = [0.45, 1.5, 2.55, 3.5, 4.6, 5.5]; // where along the journey each planet is passed
+const PASS = [0.8, 1.5, 2.55, 3.5, 4.6, 5.5]; // where along the journey each planet is passed
 
 // small seeded random so the scene is the same on every load
 function rng(seed: number) {
@@ -353,7 +353,7 @@ function Scene({ small }: { small: boolean }) {
         <group key={i} ref={(el) => { planetRefs.current[i] = el; }}>
           <mesh rotation={[0, 0, p.tilt]}>
             <sphereGeometry args={[1, small ? 32 : 48, small ? 22 : 32]} />
-            <meshStandardMaterial map={tex.surf[i]} color={tm(p.token)} roughness={0.85} metalness={0.02} />
+            <meshStandardMaterial map={tex.surf[i]} color={new THREE.Color(tm(p.token)).lerp(new THREE.Color(tm("#030006")), light ? 0.4 : 0)} roughness={0.85} metalness={0.02} />
           </mesh>
           {/* thin atmosphere halo */}
           <mesh scale={1.06}>
