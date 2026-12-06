@@ -408,16 +408,16 @@ function Stage() {
 
       for (let j = Math.max(0, i - 1); j <= Math.min(n - 1, i + 2); j++) {
         const f = flyers[j];
-        const d = 2.2 + (j - flight.p) * 3.2;
+        const d = 2.2 + (j - flight.p) * 4.0;
         const off = P * (d / 2.2 - 1);
         const el = f.el;
-        if (d <= 0.32 || d > 6.5) {
+        if (d <= 0.32 || d > 6.9) {
           if (el.style.display !== "none") el.style.display = "none";
           continue;
         }
         if (el.style.display === "none") el.style.display = "";
         const op =
-          d < 1.7 ? clamp((d - 0.32) / 1.0, 0, 1) : d <= 3.4 ? 1 : clamp((6.5 - d) / 3.1, 0, 1);
+          d < 1.7 ? clamp((d - 0.32) / 1.0, 0, 1) : d <= 3.4 ? 1 : clamp((6.9 - d) / 3.5, 0, 1);
         const drift = d > 2.2 ? (d - 2.2) * 34 * (j % 2 ? 1 : -1) : -(2.2 - d) * 26 * (j % 2 ? 1 : -1);
         el.style.transform = `translate3d(${drift.toFixed(2)}px, 0, ${(-off).toFixed(1)}px)`;
         el.style.opacity = op.toFixed(3);
