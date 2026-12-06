@@ -1,32 +1,34 @@
 "use client";
 
-import { ReactNode, useEffect, useRef, useState } from "react";
+import { ReactNode, useEffect, useRef } from "react";
 import Hero from "./Hero";
-import About from "./About";
-import Skills from "./Skills";
-import Contact from "./Contact";
+import SkillBars from "./SkillBars";
+import { Avatar } from "./PhotoFrame";
+import { SKILLS } from "./About";
 import { PODS, type Pod } from "./Projects";
 import { MILESTONES, STATS as EXP_STATS, type Milestone } from "./Experience";
 import { ITEMS, LANGS, type Item } from "./Credentials";
 
 /**
- * Whole-page space flight. The page is one continuous journey: a fixed 3D
- * stage holds every section as a panel, and scrolling flies the camera
- * forward through space. Each panel approaches out of the depth, rests in
- * front of the camera while its content pans through, then rushes past.
- * Every card rides its own rocky asteroid slab, and the WebGL background
- * (SpaceJourney) drives its camera from the same flight progress, so planets
- * and rocks pass by in step with the panels.
+ * Whole-page planet journey. No cards, no boxes: the page is a flight from
+ * Neptune inward to the Sun. Scrolling flies the camera forward through
+ * space; each planet carries one section as bare floating text beside it,
+ * and its parts do the talking: Saturn's ring stones are the projects,
+ * Jupiter's moons are the milestones, Mars' stones the credentials, and the
+ * Sun is where you make contact. The WebGL background (SpaceJourney) drives
+ * its camera from the same flight progress, so the planet of the current
+ * stop is always right beside the text.
  *
  * `flight` is the shared live state: the stage writes it every frame and the
  * WebGL scene reads it.
  */
-export const flight = { y: 0, sm: 0, p: 0, n: 28 };
+export const flight = { y: 0, sm: 0, p: 0, n: 7 };
 
 type Panel = { id: string; node: ReactNode };
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
 function seeded(seed: number) {
   let s = seed >>> 0 || 1;
@@ -38,92 +40,49 @@ function seeded(seed: number) {
   };
 }
 
-/** Blobby asteroid outline; the same seed always gives the same rock. */
-function jaggedPoly(seed: number, nPts = 12): string {
+function jaggedPoly(seed: number, nPts = 8): string {
   const r = seeded(seed);
   const pts: string[] = [];
   for (let i = 0; i < nPts; i++) {
-    const a = (i / nPts) * Math.PI * 2 + r() * 0.28;
-    const rad = 60 + r() * 20;
-    pts.push(`${(50 + Math.cos(a) * rad * 1.04).toFixed(1)}% ${(50 + Math.sin(a) * rad * 0.92).toFixed(1)}%`);
+    const a = (i / nPts) * Math.PI * 2 + r() * 0.3;
+    const rad = 58 + r() * 24;
+    pts.push(`${(50 + Math.cos(a) * rad).toFixed(1)}% ${(50 + Math.sin(a) * rad).toFixed(1)}%`);
   }
   return `polygon(${pts.join(",")})`;
 }
 
 const ROCK_BG = [
-  "conic-gradient(from 40deg at 30% 26%, rgb(var(--t-a1-rgb)/0.26), transparent 34%)",
-  "conic-gradient(from 215deg at 72% 66%, rgb(var(--t-a3b-rgb)/0.20), transparent 44%)",
-  "conic-gradient(from 130deg at 55% 90%, rgb(var(--t-a2-rgb)/0.14), transparent 42%)",
-  "linear-gradient(160deg, #191c28, #04050a 78%)",
+  "conic-gradient(from 40deg at 30% 26%, rgb(var(--t-a1-rgb)/0.30), transparent 36%)",
+  "conic-gradient(from 215deg at 72% 66%, rgb(var(--t-a3b-rgb)/0.24), transparent 46%)",
+  "linear-gradient(160deg, #232836, #05060a 78%)",
 ].join(", ");
 
-/** The asteroid slab a card rides on: a big jagged rock behind it plus small drifting chips. */
-function Rock({ seed, className = "" }: { seed: number; className?: string }) {
-  const r = seeded(seed);
-  const chips = Array.from({ length: 3 }, (_, i) => ({
-    clip: jaggedPoly(seed * 31 + i * 7, 8),
-    w: 34 + r() * 50,
-    x: r() > 0.5 ? 86 + r() * 18 : -4 - r() * 18,
-    y: 2 + r() * 88,
-    dur: 6 + r() * 6,
-    delay: -r() * 8,
-  }));
+/** A small floating stone, the marker that carries a topic. Not a card. */
+function Pebble({ seed, size = 13 }: { seed: number; size?: number }) {
   return (
-    <div aria-hidden className={`pointer-events-none absolute -inset-10 -z-10 sm:-inset-14 ${className}`}>
-      <div className="absolute inset-0" style={{ clipPath: jaggedPoly(seed), background: ROCK_BG }} />
-      <div
-        className="absolute inset-0"
-        style={{
-          clipPath: jaggedPoly(seed),
-          transform: "scale(0.996) translate(0.35%, 0.5%)",
-          background: "linear-gradient(200deg, rgb(var(--t-a1-rgb)/0.10), transparent 45%)",
-          mixBlendMode: "screen",
-        }}
-      />
-      {chips.map((c, i) => (
-        <div
-          key={i}
-          className="flight-chip absolute"
-          style={{
-            clipPath: c.clip,
-            background: ROCK_BG,
-            width: c.w,
-            height: c.w * 0.8,
-            left: `${c.x}%`,
-            top: `${c.y}%`,
-            animationDuration: `${c.dur}s`,
-            animationDelay: `${c.delay}s`,
-          }}
-        />
-      ))}
-    </div>
+    <span
+      aria-hidden
+      className="mt-1 inline-block shrink-0"
+      style={{ width: size, height: size * 0.86, clipPath: jaggedPoly(seed), background: ROCK_BG }}
+    />
   );
 }
 
-const panelShell =
-  "relative mx-auto flex min-h-full w-full max-w-3xl items-center justify-center px-4 pb-10 pt-20 sm:px-6 sm:pt-24";
+const HALO = { textShadow: "0 1px 16px var(--t-bg), 0 0 44px var(--t-bg), 0 0 8px var(--t-bg)" } as const;
 
-function Card({ children, wide }: { children: ReactNode; wide?: boolean }) {
+/** A stop on the journey: bare text floating beside the planet. side = where the TEXT sits. */
+function Shell({ side, children }: { side: "left" | "right"; children: ReactNode }) {
   return (
-    <div
-      className={`relative w-full ${wide ? "max-w-2xl" : "max-w-xl"} rounded-2xl border p-5 shadow-[0_24px_60px_rgba(0,0,0,0.45)] sm:p-7`}
-      style={{
-        borderColor: "rgb(var(--t-a1-rgb)/0.35)",
-        background: "color-mix(in srgb, var(--t-bg) 80%, #05060c)",
-        boxShadow: "0 24px 60px rgba(0,0,0,0.45), 0 0 44px rgb(var(--t-a1-rgb)/0.14)",
-      }}
-    >
-      <div
-        className="pointer-events-none absolute inset-x-6 top-0 h-px"
-        style={{ background: "linear-gradient(to right, transparent, rgb(var(--t-a1-rgb)/0.85), transparent)" }}
-      />
-      {children}
+    <div className={`flex min-h-full w-full items-center px-5 pb-12 pt-20 sm:px-12 ${side === "left" ? "justify-start" : "justify-end"}`}>
+      <div className={`w-full max-w-xl ${side === "right" ? "text-right" : ""}`} style={HALO}>
+        {children}
+      </div>
     </div>
   );
 }
 
 function Kick({ children }: { children: ReactNode }) {
-  return <p className="font-mono text-xs uppercase tracking-[0.4em] text-cyan-300/80">{children}</p>;
+  return <p className="font-mono text-xs uppercase tracking-[0.4em] text-cyan-300/90">{children}</p>;
 }
 
 function H2({ children }: { children: ReactNode }) {
@@ -136,215 +95,214 @@ function Grad({ children }: { children: ReactNode }) {
   );
 }
 
-function Pill({ children, color }: { children: ReactNode; color?: string }) {
+function Note({ children }: { children: ReactNode }) {
+  return <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.3em] text-slate-400">{children}</p>;
+}
+
+function TLink({ href, children }: { href: string; children: ReactNode }) {
+  const ext = href.startsWith("http");
   return (
-    <span
-      className="rounded-full border px-2.5 py-0.5 font-mono text-[11px]"
-      style={
-        color
-          ? { borderColor: `${color}55`, color, background: `${color}0d` }
-          : { borderColor: "rgb(var(--t-a1-rgb)/0.4)", color: "#cfe9ff", background: "rgb(var(--t-a1-rgb)/0.10)" }
-      }
+    <a
+      href={href}
+      {...(ext ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      className="font-mono text-sm font-semibold text-cyan-200 underline decoration-cyan-400/50 underline-offset-4 transition hover:text-cyan-100"
     >
       {children}
-    </span>
+    </a>
   );
 }
 
-/* ---------- deck pieces ---------- */
+/* ---------- the stops ---------- */
 
-function Deck({ n, no, title, sub }: { n: number; no: string; title: ReactNode; sub: ReactNode }) {
+function AboutStop() {
   return (
-    <div className={panelShell}>
-      <div className="relative w-full max-w-xl">
-        <Rock seed={900 + n} />
-        <Card>
-          <Kick>{"// "}{no}</Kick>
-          <H2>{title}</H2>
-          <p className="mt-4 text-sm leading-relaxed text-slate-300 sm:text-base">{sub}</p>
-          <p className="mt-8 font-mono text-[11px] uppercase tracking-[0.35em] text-slate-400">
-            Keep scrolling to fly to the next asteroid
-          </p>
-        </Card>
+    <Shell side="left">
+      <Kick>{"// 01 · Neptune · About"}</Kick>
+      <H2>Inside the <Grad>mind</Grad> behind the machine</H2>
+      <Note>The last planet before the long dark. This is where I come from.</Note>
+      <div className="mt-8 flex items-center gap-5">
+        <Avatar />
+        <p className="font-mono text-xs uppercase tracking-widest text-violet-300">Profile.scan() → complete</p>
       </div>
-    </div>
+      <p className="mt-6 text-base leading-relaxed text-slate-200 sm:text-lg">
+        I am Hardik Sonawane, an AI/ML engineer and Computer Engineering student at Sanjivani College
+        (B.Tech), specializing in Data Science. I build real-world intelligent systems, from CNN-based
+        computer vision models to full-stack apps with AI built in.
+      </p>
+      <p className="mt-4 text-sm leading-relaxed text-slate-300 sm:text-base">
+        I like the space where AI research meets real problems. I compete in hackathons, and I built 3
+        complete AI/ML systems in my first year of college. Right now I am deepening my work in
+        Generative AI: LLM-powered apps, AI agents and RAG, on top of machine learning, deep learning
+        and computer vision.
+      </p>
+      <div className="mt-7 flex gap-8">
+        {[["7+", "Projects"], ["8+", "Hackathons"], ["15+", "Technologies"]].map(([v, l]) => (
+          <div key={l}>
+            <div className="text-3xl font-bold text-cyan-200 sm:text-4xl">{v}</div>
+            <div className="mt-1 font-mono text-[11px] uppercase tracking-widest text-slate-300">{l}</div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-7 text-sm leading-relaxed text-slate-300">{SKILLS.join("  ·  ")}</p>
+      <div className="mt-6">
+        <TLink href="https://github.com/Hardik-Sonawane">github.com/Hardik-Sonawane ↗</TLink>
+      </div>
+    </Shell>
   );
 }
 
-function ProjectCard({ p, i }: { p: Pod; i: number }) {
+function SkillsStop() {
   return (
-    <div className={panelShell}>
-      <div className="relative w-full max-w-xl">
-        <Rock seed={i * 7 + 3} />
-        <Card>
-          <Kick>{"// 03 · Project "}{i + 1}{" / "}{PODS.length}</Kick>
-          <h3 className="mt-2 text-2xl font-bold text-white sm:text-3xl">{p.title}</h3>
+    <Shell side="right">
+      <Kick>{"// 02 · Uranus · Skills"}</Kick>
+      <H2>The <Grad>instruments</Grad> on board</H2>
+      <Note>Uranus spins on its side. So does my stack: deep in AI, upright in web.</Note>
+      <div className="mt-8">
+        <SkillBars />
+      </div>
+      <p className="mt-8 text-sm leading-relaxed text-slate-300">{SKILLS.join("  ·  ")}</p>
+    </Shell>
+  );
+}
+
+function ProjectEntry({ p, i }: { p: Pod; i: number }) {
+  return (
+    <div className="mt-10">
+      <div className="flex items-start gap-3">
+        <Pebble seed={i * 7 + 3} size={17} />
+        <div>
+          <h3 className="text-2xl font-bold text-white sm:text-3xl">{p.title}</h3>
           <p className="mt-1 font-mono text-xs uppercase tracking-widest" style={{ color: p.color }}>{p.tag}</p>
-          <ul className="mt-4 space-y-1.5 text-sm text-slate-300">
-            {p.bullets.map((b) => (
-              <li key={b} className="flex gap-2">
-                <span style={{ color: p.color }}>▸</span>
-                {b}
-              </li>
-            ))}
-          </ul>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {p.stack.map((s) => (
-              <Pill key={s} color={p.color}>{s}</Pill>
-            ))}
-          </div>
-          {(p.github || p.live) && (
-            <div className="mt-5 flex flex-wrap gap-3">
-              {p.github && (
-                <a href={p.github} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-full border border-violet-400/60 bg-white/5 px-5 text-sm font-semibold text-violet-200 transition hover:scale-105 hover:bg-violet-500/20">
-                  GitHub
-                </a>
-              )}
-              {p.live && (
-                <a href={p.live} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-full border border-cyan-400/60 bg-cyan-400/10 px-5 text-sm font-semibold text-cyan-200 transition hover:scale-105 hover:bg-cyan-400/20">
-                  Live site
-                </a>
-              )}
-            </div>
-          )}
-        </Card>
+        </div>
       </div>
+      <ul className="mt-3 space-y-1.5 pl-8 text-sm leading-relaxed text-slate-300">
+        {p.bullets.map((b) => (
+          <li key={b}>{b}</li>
+        ))}
+      </ul>
+      <p className="mt-2 pl-8 font-mono text-[11px] uppercase tracking-widest text-slate-400">{p.stack.join(" · ")}</p>
+      {(p.github || p.live) && (
+        <div className="mt-2 flex gap-5 pl-8">
+          {p.github && <TLink href={p.github}>github ↗</TLink>}
+          {p.live && <TLink href={p.live}>live ↗</TLink>}
+        </div>
+      )}
     </div>
   );
 }
 
-function MilestoneCard({ m, i }: { m: Milestone; i: number }) {
+function ProjectsStop() {
   return (
-    <div className={panelShell}>
-      <div className="relative w-full max-w-xl">
-        <Rock seed={i * 13 + 5} />
-        <Card>
-          <Kick>{"// 04 · Milestone "}{i + 1}{" / "}{MILESTONES.length}</Kick>
-          <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.3em]" style={{ color: m.color }}>{m.when}</p>
-          <h3 className="mt-2 text-2xl font-bold text-white sm:text-3xl">{m.title}</h3>
-          <p className="mt-1 text-sm text-slate-300">{m.place}</p>
-          <p className="mt-3 text-sm text-slate-400">{m.note}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {m.tags.map((t) => (
-              <Pill key={t} color={m.color}>{t}</Pill>
-            ))}
-          </div>
-        </Card>
-      </div>
-    </div>
+    <Shell side="left">
+      <Kick>{"// 03 · Saturn · Projects"}</Kick>
+      <H2>Things I have <Grad>launched</Grad> into the verse</H2>
+      <Note>Six stones ride Saturn&apos;s ring. One per project.</Note>
+      {PODS.map((p, i) => (
+        <ProjectEntry key={p.title} p={p} i={i} />
+      ))}
+    </Shell>
   );
 }
 
-function StatsCard() {
+function MilestoneEntry({ m, i }: { m: Milestone; i: number }) {
   return (
-    <div className={panelShell}>
-      <div className="relative w-full max-w-xl">
-        <Rock seed={87} />
-        <Card>
-          <Kick>{"// 04 · By the numbers"}</Kick>
-          <div className="mt-5 grid grid-cols-2 gap-3">
-            {EXP_STATS.map((s) => (
-              <div key={s.l} className="rounded-2xl border border-violet-400/30 bg-violet-500/10 px-3 py-4 text-center">
-                <div className="text-3xl font-bold text-cyan-200 sm:text-4xl">{s.v}</div>
-                <div className="mt-1 font-mono text-[11px] uppercase tracking-widest text-slate-300">{s.l}</div>
-              </div>
-            ))}
-          </div>
-        </Card>
+    <div className="mt-9">
+      <div className="flex items-start gap-3">
+        <Pebble seed={i * 13 + 5} size={15} />
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.3em]" style={{ color: m.color }}>{m.when}</p>
+          <h3 className="mt-1 text-xl font-bold text-white sm:text-2xl">{m.title}</h3>
+          <p className="mt-0.5 text-sm text-slate-300">{m.place}</p>
+        </div>
       </div>
+      <p className="mt-2 pl-8 text-sm leading-relaxed text-slate-400">{m.note}</p>
+      <p className="mt-1 pl-8 font-mono text-[11px] uppercase tracking-widest text-slate-500">{m.tags.join(" · ")}</p>
     </div>
   );
 }
 
-function CredCard({ it, i }: { it: Item; i: number }) {
+function ExperienceStop() {
+  return (
+    <Shell side="right">
+      <Kick>{"// 04 · Jupiter · Experience"}</Kick>
+      <H2>The <Grad>moons</Grad> I gathered on the way</H2>
+      <Note>Seven moons orbit Jupiter. Seven milestones orbit me.</Note>
+      {MILESTONES.map((m, i) => (
+        <MilestoneEntry key={m.title} m={m} i={i} />
+      ))}
+      <p className="mt-10 text-sm font-semibold tracking-wide text-cyan-200">
+        {EXP_STATS.map((s) => `${s.v} ${s.l}`).join("  ·  ")}
+      </p>
+    </Shell>
+  );
+}
+
+function CredEntry({ it, i }: { it: Item; i: number }) {
   const color = it.group === "Certification" ? "#a35cff" : "#c45cff";
   return (
-    <div className={panelShell}>
-      <div className="relative w-full max-w-xl">
-        <Rock seed={i * 17 + 11} />
-        <Card>
-          <Kick>{"// 05 · "}{it.group}{" "}{i + 1}{" / "}{ITEMS.length}</Kick>
-          <h3 className="mt-2 text-2xl font-bold text-white sm:text-3xl">{it.title}</h3>
-          <p className="mt-2 text-sm text-slate-300">{it.by}</p>
-          <div className="mt-4">
-            <Pill color={color}>{it.tag}</Pill>
-          </div>
-        </Card>
+    <div className="mt-8">
+      <div className="flex items-start gap-3">
+        <Pebble seed={i * 17 + 11} size={15} />
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.3em]" style={{ color }}>{it.group}</p>
+          <h3 className="mt-1 text-xl font-bold text-white sm:text-2xl">{it.title}</h3>
+          <p className="mt-0.5 text-sm text-slate-300">{it.by} · {it.tag}</p>
+        </div>
       </div>
     </div>
   );
 }
 
-function LangCard() {
+function CredentialsStop() {
   return (
-    <div className={panelShell}>
-      <div className="relative w-full max-w-xl">
-        <Rock seed={42} />
-        <Card>
-          <Kick>{"// 05 · Languages"}</Kick>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {LANGS.map((l) => (
-              <Pill key={l}>{l}</Pill>
-            ))}
-          </div>
-        </Card>
-      </div>
-    </div>
+    <Shell side="left">
+      <Kick>{"// 05 · Mars · Credentials"}</Kick>
+      <H2>Proof of <Grad>work</Grad>, carved in rock</H2>
+      <Note>Mars keeps its records in stone.</Note>
+      {ITEMS.map((it, i) => (
+        <CredEntry key={it.title} it={it} i={i} />
+      ))}
+      <p className="mt-10 font-mono text-[11px] uppercase tracking-widest text-slate-400">
+        Languages&nbsp;&nbsp;{LANGS.join("  ·  ")}
+      </p>
+    </Shell>
   );
 }
 
-/** Mounts children only once they first become visible: canvases sized while
- * their panel is hidden (display:none) would never measure themselves. */
-function LazyShow({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || on) return;
-    const io = new IntersectionObserver(
-      (es) => {
-        if (es[0].isIntersecting) {
-          setOn(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.01 }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [on]);
-  return <div ref={ref}>{on ? children : null}</div>;
+function ContactStop() {
+  return (
+    <Shell side="right">
+      <Kick>{"// 06 · The Sun · Contact"}</Kick>
+      <H2>Open a <Grad>channel</Grad> to the verse</H2>
+      <Note>End of the journey. The Sun answers every frequency.</Note>
+      <p className="mt-6 text-base leading-relaxed text-slate-200 sm:text-lg">
+        I am looking for internships and junior roles in AI/ML, Computer Vision and Data Science.
+        Have a project or an opening? I usually reply within 24 hours.
+      </p>
+      <div className="mt-8 flex flex-col gap-4 text-lg">
+        <TLink href="mailto:sonawanehardik080@gmail.com">sonawanehardik080@gmail.com</TLink>
+        <TLink href="https://github.com/Hardik-Sonawane">github.com/Hardik-Sonawane ↗</TLink>
+        <TLink href="https://linkedin.com/in/hardik-so">linkedin.com/in/hardik-so ↗</TLink>
+      </div>
+      <p className="mt-14 font-mono text-[11px] uppercase tracking-widest text-slate-500">
+        © 2026 Hardik Sonawane · transmitted from the Neural Verse
+      </p>
+    </Shell>
+  );
 }
 
 /* ---------- the flight path ---------- */
 
 function buildPanels(): Panel[] {
-  const out: Panel[] = [];
-  out.push({ id: "top", node: <Hero /> });
-  out.push({ id: "about", node: <div className="relative"><Rock seed={101} className="-inset-6 sm:-inset-10" /><About /></div> });
-  out.push({ id: "skills", node: <div className="relative"><Rock seed={131} className="-inset-4 sm:-inset-8" /><LazyShow><Skills /></LazyShow></div> });
-  out.push({
-    id: "projects",
-    node: <Deck n={3} no="03 · Projects" title={<>Things I have <Grad>launched</Grad> into the verse</>}
-      sub={<>Six projects ride their own asteroids ahead. Fly on: each one stops beside you, then falls behind as the next one drifts in.</>} />,
-  });
-  PODS.forEach((p, i) => out.push({ id: `project-${i}`, node: <ProjectCard p={p} i={i} /> }));
-  out.push({
-    id: "experience",
-    node: <Deck n={4} no="04 · Experience" title={<>The <Grad>flight log</Grad> so far</>}
-      sub={<>The milestones that got me here, each carved into its own rock.</>} />,
-  });
-  MILESTONES.forEach((m, i) => out.push({ id: `milestone-${i}`, node: <MilestoneCard m={m} i={i} /> }));
-  out.push({ id: "exp-stats", node: <StatsCard /> });
-  out.push({
-    id: "credentials",
-    node: <Deck n={5} no="05 · Credentials" title={<>Proof of <Grad>work</Grad></>}
-      sub={<>Certifications, research and copyrights, drifting in one after another.</>} />,
-  });
-  ITEMS.forEach((it, i) => out.push({ id: `cred-${i}`, node: <CredCard it={it} i={i} /> }));
-  out.push({ id: "langs", node: <LangCard /> });
-  out.push({ id: "contact", node: <div className="relative"><Rock seed={151} className="-inset-6 sm:-inset-10" /><LazyShow><Contact /></LazyShow></div> });
-  return out;
+  return [
+    { id: "top", node: <Hero /> },
+    { id: "about", node: <AboutStop /> },
+    { id: "skills", node: <SkillsStop /> },
+    { id: "projects", node: <ProjectsStop /> },
+    { id: "experience", node: <ExperienceStop /> },
+    { id: "credentials", node: <CredentialsStop /> },
+    { id: "contact", node: <ContactStop /> },
+  ];
 }
 
 const PANELS = buildPanels();
@@ -353,7 +311,6 @@ const PANELS = buildPanels();
 
 type Flyer = { el: HTMLDivElement; inner: HTMLDivElement; id: string; h: number; start: number; pan: number; shown: boolean };
 
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
 function Stage() {
   const wrapRefs = useRef<(HTMLDivElement | null)[]>([]);
