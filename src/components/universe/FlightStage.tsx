@@ -184,7 +184,7 @@ function Note({ children }: { children: ReactNode }) {
 }
 function TLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} className="pointer-events-auto inline-block text-lg font-semibold text-[color:var(--t-text)] underline decoration-[color:var(--t-a1)] decoration-2 underline-offset-4">
+    <a href={href} className="pointer-events-auto inline-block max-w-full text-lg font-semibold text-[color:var(--t-text)] underline decoration-[color:var(--t-a1)] decoration-2 underline-offset-4 [overflow-wrap:anywhere]">
       {children}
     </a>
   );
