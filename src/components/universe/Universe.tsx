@@ -342,6 +342,7 @@ function Scene({ tier }: { tier: number }) {
 
   const cam = useRef({ s: 0, lastS: 0, v: 0 });
   const look = useMemo(() => new THREE.Vector3(), []);
+  const sunLook = useMemo(() => new THREE.Vector3(SUN_POS.x + 9, SUN_POS.y + 1.5, SUN_POS.z), []);
 
   useFrame((state, dt) => {
     dt = Math.min(dt, 0.05);
@@ -361,6 +362,9 @@ function Scene({ tier }: { tier: number }) {
     );
     const ahead = curve.getPointAt(Math.min(1, u + 0.025));
     look.copy(ahead);
+    // Final approach: aim just right of the Sun so it sits ~10 deg left of
+    // center on every aspect ratio (inside narrow phone frames too).
+    look.lerp(sunLook, THREE.MathUtils.smoothstep(u, 0.955, 1));
     look.x += px * 2.2;
     look.y += py * 1.4;
     camera.lookAt(look);
