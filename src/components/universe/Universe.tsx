@@ -119,6 +119,15 @@ function surface(kind: Kind, seed: number, size: number) {
       }
     }
     g.globalAlpha = 1;
+    // Baked fake lighting: bright upper-left, dark lower-right (source-atop keeps the map).
+    g.globalCompositeOperation = "source-atop";
+    const shade = g.createLinearGradient(0, 0, w, h);
+    shade.addColorStop(0, "rgba(255,255,255,0.18)");
+    shade.addColorStop(0.45, "rgba(255,255,255,0)");
+    shade.addColorStop(1, "rgba(0,0,0,0.5)");
+    g.fillStyle = shade;
+    g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = "source-over";
   }, true);
 }
 
@@ -169,8 +178,8 @@ function nebulaTex(seed: number) {
 }
 
 /** Lumpy faceted rock from one displaced icosahedron. */
-function rockGeometry() {
-  const geo = new THREE.IcosahedronGeometry(1, 2);
+function rockGeometry(detail = 2) {
+  const geo = new THREE.IcosahedronGeometry(1, detail);
   const p = geo.attributes.position;
   const r = rng(7);
   const lump = Array.from({ length: 24 }, () => [r() * 2 - 1, r() * 2 - 1, r() * 2 - 1, 0.1 + r() * 0.35] as const);
@@ -270,9 +279,9 @@ function PerfSampler({ tier }: { tier: number }) {
 function Scene({ tier }: { tier: number }) {
   useThemeColors();
   const texSize = [256, 384, 512][tier];
-  const starCount = [3200, 5500, 9000][tier];
-  const beltCount = [90, 160, 260][tier];
-  const nebCount = [1, 2, 4][tier];
+  const starCount = [1600, 2600, 4200][tier];
+  const beltCount = [70, 120, 200][tier];
+  const nebCount = [0, 1, 2][tier];
   const curve = useFlightCurve();
   const { camera } = useThree();
 
@@ -285,60 +294,79 @@ function Scene({ tier }: { tier: number }) {
       rock: surface("rock", 15, texSize),
       earth: surface("earth", 16, texSize),
     };
-    return { surf, ring: ringTex(21), glow: glowTex(), neb: [nebulaTex(31), nebulaTex(32), nebulaTex(33), nebulaTex(34)], rock: rockGeometry() };
+    return { surf, ring: ringTex(21), glow: glowTex(), neb: [nebulaTex(31), nebulaTex(32), nebulaTex(33), nebulaTex(34)], rock: rockGeometry(tier === 2 ? 2 : 1) };
   }, [texSize]);
 
   const positions = useMemo(() => BODIES.map((b, i) => bodyPos(b, i)), []);
   const planetRefs = useRef<(THREE.Group | null)[]>([]);
   const moonRefs = useRef<(THREE.Group | null)[]>([]);
+  const sunRef = useRef<THREE.Group | null>(null);
+  const nebRefs = useRef<(THREE.Sprite | null)[]>([]);
+  const starRefs = useRef<(THREE.Object3D | null)[]>([]);
 
-  const starGeo = useMemo(() => {
+  // Stars in 2 z-chunks so the far half can be culled when flying low.
+  const starChunks = useMemo(() => {
     const r = rng(42);
-    const pos = new Float32Array(starCount * 3);
-    const col = new Float32Array(starCount * 3);
-    const c = new THREE.Color();
-    for (let i = 0; i < starCount; i++) {
-      pos[i * 3] = (r() - 0.5) * 320;
-      pos[i * 3 + 1] = (r() - 0.5) * 200;
-      pos[i * 3 + 2] = 20 - r() * 480;
-      const w = 0.55 + r() * 0.45;
-      c.setHSL(0.6 + r() * 0.12, 0.4, w);
-      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-    return g;
+    const mk = (n: number, zMax: number) => {
+      const pos = new Float32Array(n * 3);
+      const col = new Float32Array(n * 3);
+      const c = new THREE.Color();
+      for (let i = 0; i < n; i++) {
+        pos[i * 3] = (r() - 0.5) * 320;
+        pos[i * 3 + 1] = (r() - 0.5) * 200;
+        pos[i * 3 + 2] = zMax - r() * 240;
+        const w = 0.55 + r() * 0.45;
+        c.setHSL(0.6 + r() * 0.12, 0.4, w);
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      return { geo: g, zMax };
+    };
+    const half = Math.ceil(starCount / 2);
+    return [mk(half, 20), mk(starCount - half, -220)];
   }, [starCount]);
 
-  const belt = useMemo(() => {
+  // Belt in 3 z-chunks so distant parts can be distance-culled (fog hides the cut).
+  const beltChunks = useMemo(() => {
     const r = rng(99);
-    return Array.from({ length: beltCount }, () => {
+    const chunks: { p: THREE.Vector3; s: number; rot: THREE.Euler; shade: number; zMax: number }[][] = [[], [], []];
+    for (let i = 0; i < beltCount; i++) {
       const z = 16 - r() * 450;
       const a = r() * Math.PI * 2;
       const rad = 9 + r() * 12;
-      return {
+      const zi = Math.min(2, Math.floor(((16 - z) / 450) * 3));
+      chunks[zi].push({
         p: new THREE.Vector3(Math.cos(a) * rad, (r() - 0.5) * 14, z),
         s: 0.12 + r() * r() * 0.6,
         rot: new THREE.Euler(r() * 3, r() * 3, r() * 3),
-      };
-    });
+        shade: 0.45 + r() * 0.55,
+        zMax: 16 - (zi * 450) / 3,
+      });
+    }
+    return chunks;
   }, [beltCount]);
-  const beltRef = useRef<THREE.InstancedMesh>(null);
+  const beltRefs = useRef<(THREE.InstancedMesh | null)[]>([]);
 
   useEffect(() => {
-    const m = beltRef.current;
-    if (!m) return;
     const tmp = new THREE.Object3D();
-    belt.forEach((b, i) => {
-      tmp.position.copy(b.p);
-      tmp.rotation.copy(b.rot);
-      tmp.scale.setScalar(b.s);
-      tmp.updateMatrix();
-      m.setMatrixAt(i, tmp.matrix);
+    const col = new THREE.Color();
+    beltChunks.forEach((chunk, ci) => {
+      const m = beltRefs.current[ci];
+      if (!m) return;
+      chunk.forEach((b, i) => {
+        tmp.position.copy(b.p);
+        tmp.rotation.copy(b.rot);
+        tmp.scale.setScalar(b.s);
+        tmp.updateMatrix();
+        m.setMatrixAt(i, tmp.matrix);
+        m.setColorAt(i, col.setScalar(b.shade));
+      });
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
     });
-    m.instanceMatrix.needsUpdate = true;
-  }, [belt]);
+  }, [beltChunks]);
 
   const cam = useRef({ s: 0, lastS: 0, v: 0 });
   const look = useMemo(() => new THREE.Vector3(), []);
@@ -370,15 +398,30 @@ function Scene({ tier }: { tier: number }) {
     camera.lookAt(look);
     camera.rotation.z += Math.sin(t * 0.17) * 0.03 + THREE.MathUtils.clamp(c.v * 0.9, -0.1, 0.1);
 
+    const cz = camera.position.z;
     for (let i = 0; i < BODIES.length; i++) {
       const g = planetRefs.current[i];
       if (!g) continue;
       g.position.copy(positions[i]);
       g.rotation.y = t * 0.05 + i;
+      g.visible = positions[i].z - cz > -6 && cz - positions[i].z < 112;
     }
     for (let i = 0; i < moonRefs.current.length; i++) {
       const g = moonRefs.current[i];
       if (g) g.rotation.y = t * (0.05 + i * 0.013);
+    }
+    if (sunRef.current) sunRef.current.visible = SUN_POS.z - cz > -14 && cz - SUN_POS.z < 118;
+    for (let i = 0; i < beltRefs.current.length; i++) {
+      const m = beltRefs.current[i];
+      if (m) m.visible = beltChunks[i].length > 0 && cz - beltChunks[i][0].zMax < 118;
+    }
+    for (let i = 0; i < starRefs.current.length; i++) {
+      const p = starRefs.current[i];
+      if (p) p.visible = cz - starChunks[i].zMax < 115;
+    }
+    for (let i = 0; i < nebRefs.current.length; i++) {
+      const sp = nebRefs.current[i];
+      if (sp) sp.visible = cz - sp.position.z < 130 && sp.position.z - cz < 20;
     }
   });
 
@@ -388,40 +431,42 @@ function Scene({ tier }: { tier: number }) {
   return (
     <>
       <color attach="background" args={[bg]} />
-      <fog attach="fog" args={[bg, 24, 130]} />
+      <fog attach="fog" args={[bg, 16, 100]} />
       <ambientLight intensity={0.55} />
-      <directionalLight position={[-12, 8, 10]} intensity={3.2} color={tm("#f3eaff")} />
-      <pointLight position={[SUN_POS.x, SUN_POS.y + 2, SUN_POS.z]} intensity={90} color={tm("#ffd9a0")} />
 
-      <points geometry={starGeo}>
-        <pointsMaterial
-          size={0.3}
-          map={tex.glow}
-          vertexColors
-          transparent
-          depthWrite={false}
-          blending={blend()}
-          sizeAttenuation
-          fog={false}
-        />
-      </points>
+      {starChunks.map((ch, i) => (
+        <points key={i} geometry={ch.geo} ref={(el) => { starRefs.current[i] = el; }}>
+          <pointsMaterial
+            size={0.3}
+            map={tex.glow}
+            vertexColors
+            transparent
+            depthWrite={false}
+            blending={blend()}
+            sizeAttenuation
+            fog={false}
+          />
+        </points>
+      ))}
 
       {tex.neb.slice(0, nebCount).map((nt, i) => (
-        <sprite key={i} position={[i % 2 === 0 ? -26 : 24, (i % 3) * 8 - 6, -50 - i * 110]} scale={[85, 85, 1]}>
-          <spriteMaterial map={nt} color={tm(i % 2 === 0 ? "#7c5cff" : "#c45cff")} transparent opacity={0.5} depthWrite={false} blending={blend()} fog={false} />
+        <sprite key={i} ref={(el) => { nebRefs.current[i] = el; }} position={[i % 2 === 0 ? -26 : 24, (i % 3) * 8 - 6, -50 - i * 110]} scale={[60, 60, 1]}>
+          <spriteMaterial map={nt} color={tm(i % 2 === 0 ? "#7c5cff" : "#c45cff")} transparent opacity={0.35} depthWrite={false} blending={blend()} fog={false} />
         </sprite>
       ))}
 
-      <instancedMesh ref={beltRef} args={[tex.rock, undefined, belt.length]}>
-        <meshStandardMaterial color={new THREE.Color(tm("#b4c0d6")).multiplyScalar(0.55)} roughness={0.95} metalness={0.05} flatShading />
-      </instancedMesh>
+      {beltChunks.map((chunk, ci) => (
+        <instancedMesh key={ci} ref={(el) => { beltRefs.current[ci] = el; }} args={[tex.rock, undefined, chunk.length]}>
+          <meshBasicMaterial color={tm("#aab6cc")} />
+        </instancedMesh>
+      ))}
 
       {BODIES.map((b, i) => (
         <group key={b.name} ref={(el) => { planetRefs.current[i] = el; }}>
           <group scale={b.r}>
             <mesh rotation={[0, 0, b.tilt]}>
               <sphereGeometry args={[1, tier === 0 ? 32 : 48, tier === 0 ? 22 : 32]} />
-              <meshStandardMaterial map={surfByKind[b.kind as Kind]} color={tm(b.token)} roughness={0.85} metalness={0.02} />
+              <meshBasicMaterial map={surfByKind[b.kind as Kind]} color={tm(b.token)} />
             </mesh>
             <mesh scale={1.06}>
               <sphereGeometry args={[1, 24, 16]} />
@@ -449,7 +494,7 @@ function Scene({ tier }: { tier: number }) {
                 const a = (m / b.moons!) * Math.PI * 2;
                 return (
                   <mesh key={m} geometry={tex.rock} position={[Math.cos(a) * orb, Math.sin(a * 2.3) * 0.5, Math.sin(a) * orb]} scale={0.22 + (m % 3) * 0.09}>
-                    <meshStandardMaterial color={new THREE.Color(tm("#c9a2ff")).multiplyScalar(0.8)} roughness={0.9} flatShading />
+                    <meshBasicMaterial color={new THREE.Color(tm("#c9a2ff")).multiplyScalar(0.62)} />
                   </mesh>
                 );
               })}
@@ -459,7 +504,7 @@ function Scene({ tier }: { tier: number }) {
       ))}
 
       {/* The Sun: warm core + soft corona, theme-tinted */}
-      <group position={SUN_POS}>
+      <group position={SUN_POS} ref={sunRef}>
         <sprite renderOrder={-1} scale={[SUN_R * 5, SUN_R * 5, 1]}>
           <spriteMaterial map={tex.glow} color={tm("#ffc27a")} transparent opacity={0.45} blending={blend()} depthWrite={false} />
         </sprite>
@@ -471,7 +516,6 @@ function Scene({ tier }: { tier: number }) {
           <sphereGeometry args={[SUN_R, 32, 22]} />
           <meshBasicMaterial color={new THREE.Color(tm("#fff3d0")).multiplyScalar(2.1)} toneMapped={false} />
         </mesh>
-        <pointLight color="#ffb25c" intensity={1200} distance={0} decay={2} />
       </group>
 
       <PerfSampler tier={tier} />
@@ -494,18 +538,21 @@ function RingStones({ tex, count, radius, tilt }: { tex: THREE.BufferGeometry; c
     const m = ref.current;
     if (!m) return;
     const tmp = new THREE.Object3D();
+    const col = new THREE.Color();
     stones.forEach((s, i) => {
       tmp.position.copy(s.p);
       tmp.rotation.copy(s.rot);
       tmp.scale.setScalar(s.s);
       tmp.updateMatrix();
       m.setMatrixAt(i, tmp.matrix);
+      m.setColorAt(i, col.setScalar(0.5 + ((i * 37) % 50) / 100));
     });
     m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }, [stones]);
   return (
     <instancedMesh ref={ref} args={[tex, undefined, stones.length]} rotation={[tilt * 0.6, 0, tilt * 0.4]}>
-      <meshStandardMaterial color="#8d8496" roughness={0.95} flatShading />
+      <meshBasicMaterial color="#a49cae" />
     </instancedMesh>
   );
 }
@@ -513,20 +560,24 @@ function RingStones({ tex, count, radius, tilt }: { tex: THREE.BufferGeometry; c
 export default function Universe() {
   const low = useLowPower();
   const [forced, setForced] = useState(false);
+  const [tierOverride, setTierOverride] = useState<number | null>(null);
   useEffect(() => {
-    setForced(new URLSearchParams(window.location.search).get("space") === "full");
+    const q = new URLSearchParams(window.location.search);
+    setForced(q.get("space") === "full");
+    const t = q.get("tier");
+    if (t === "0" || t === "1" || t === "2") setTierOverride(+t);
   }, []);
-  const tier = low && !forced ? 0 : isCoarse() ? 1 : 2;
+  const tier = tierOverride ?? (low && !forced ? 0 : isCoarse() ? 1 : 2);
   const dprCap = [1.25, 1.5, 1.75][tier];
 
   return (
     <Canvas
-      camera={{ position: [0, 0.6, 14], fov: 55, near: 0.1, far: 480 }}
+      camera={{ position: [0, 0.6, 14], fov: 55, near: 0.1, far: 220 }}
       dpr={[1, dprMax(dprCap)]}
       gl={{ antialias: tier > 0, powerPreference: "high-performance" }}
     >
       <Scene tier={tier} />
-      <AdaptiveQuality max={dprMax(dprCap)} min={1} />
+      <AdaptiveQuality max={dprMax(dprCap)} min={tier === 2 ? 1 : 0.8} />
     </Canvas>
   );
 }
