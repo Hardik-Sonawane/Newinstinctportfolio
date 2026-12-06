@@ -2,6 +2,7 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
+import { createPortal } from "react-dom";
 import { PODS, MILESTONES, ITEMS, SKILLS, LANGS } from "./content";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
@@ -671,28 +672,30 @@ function PL({ href, children }: { href: string; children: ReactNode }) {
 
 /** A detail panel anchored to a 3D object; follows it on screen. */
 function AnchorPanel({ at, children }: { at: [number, number, number]; children: ReactNode }) {
-  // Narrow screens: pin the card to the bottom of the viewport so it is
-  // always fully visible even when its planet sits near a screen edge.
-  const narrow = typeof window !== "undefined" && window.innerWidth < 640;
+  // Narrow screens: pin the card to the bottom of the viewport, portalled to
+  // the body so the canvas's transformed ancestors cannot trap position:fixed.
+  if (typeof window !== "undefined" && window.innerWidth < 640) {
+    return createPortal(
+      <div
+        className="univ-panel"
+        style={{
+          ...HALO,
+          position: "fixed",
+          left: "50%",
+          bottom: 92,
+          transform: "translateX(-50%)",
+          width: "min(86vw, 340px)",
+          zIndex: 40,
+        }}
+      >
+        {children}
+      </div>,
+      document.body,
+    );
+  }
   return (
     <Html position={at} center zIndexRange={[30, 0]} wrapperClass="univ-panel">
-      {narrow ? (
-        <div
-          style={{
-            ...HALO,
-            position: "fixed",
-            left: "50%",
-            bottom: 92,
-            transform: "translateX(-50%)",
-            width: "min(86vw, 340px)",
-            zIndex: 40,
-          }}
-        >
-          {children}
-        </div>
-      ) : (
-        <div className="w-60" style={HALO}>{children}</div>
-      )}
+      <div className="w-60" style={HALO}>{children}</div>
     </Html>
   );
 }
