@@ -179,6 +179,7 @@ const BODIES: Body[] = [
   { prog: 5.45, kind: "earth", token: "#7c9cff", r: 0.95, tilt: 0.4, name: "Earth" },
   { prog: 5.68, kind: "rock", token: "#e8c79f", r: 0.7, tilt: 0.2, name: "Venus" },
   { prog: 5.86, kind: "rock", token: "#b8b0a8", r: 0.45, tilt: 0.1, name: "Mercury" },
+  { kind: "sun", token: "#ffd9a0", r: 13, tilt: 0, name: "Sun" },
 ];
 
 const SUN_R = 13;
