@@ -1,7 +1,9 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Html } from "@react-three/drei";
+import { PODS, MILESTONES, ITEMS, SKILLS, LANGS } from "./content";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { tm, useThemeColors, blend } from "@/lib/themeColors";
 import { useLowPower, dprMax, isCoarse } from "../hooks";
@@ -213,11 +215,14 @@ const BODIES: Body[] = [
   { stop: 2, kind: "ringed", token: "#a35cff", r: 1.55, tilt: 1.15, ring: true, name: "Uranus" },
   { stop: 3, kind: "saturn", token: "#e879f9", r: 1.5, tilt: 0.45, ring: true, ringStones: 60, moons: 6, name: "Saturn" },
   { stop: 4, kind: "gas", token: "#c45cff", r: 2.6, tilt: 0.1, moons: 7, name: "Jupiter" },
-  { stop: 5, kind: "rock", token: "#c79bff", r: 0.85, tilt: 0.35, moons: 5, name: "Mars" },
+  { stop: 5, kind: "rock", token: "#c79bff", r: 0.85, tilt: 0.35, moons: 7, name: "Mars" },
   { prog: 5.45, kind: "earth", token: "#7c9cff", r: 0.95, tilt: 0.4, name: "Earth" },
   { prog: 5.68, kind: "rock", token: "#e8c79f", r: 0.7, tilt: 0.2, name: "Venus" },
   { prog: 5.86, kind: "rock", token: "#b8b0a8", r: 0.45, tilt: 0.1, name: "Mercury" },
 ];
+
+/** Section title per stop (the Sun/contact is handled separately). */
+const SECTION: Record<number, string> = { 1: "About", 2: "Skills", 3: "Projects", 4: "Experience", 5: "Credentials" };
 
 function bodyPos(b: Body, i: number): THREE.Vector3 {
   if (b.stop != null) {
@@ -301,6 +306,8 @@ function Scene({ tier }: { tier: number }) {
   const planetRefs = useRef<(THREE.Group | null)[]>([]);
   const moonRefs = useRef<(THREE.Group | null)[]>([]);
   const sunRef = useRef<THREE.Group | null>(null);
+  const spinRefs = useRef<(THREE.Group | null)[]>([]);
+  const [active, setActive] = useState<{ stop: number; sub: number } | null>(null);
   const nebRefs = useRef<(THREE.Sprite | null)[]>([]);
   const starRefs = useRef<(THREE.Object3D | null)[]>([]);
 
@@ -403,7 +410,8 @@ function Scene({ tier }: { tier: number }) {
       const g = planetRefs.current[i];
       if (!g) continue;
       g.position.copy(positions[i]);
-      g.rotation.y = t * 0.05 + i;
+      const sp2 = spinRefs.current[i];
+      if (sp2) sp2.rotation.y = t * 0.05 + i;
       g.visible = positions[i].z - cz < 6 && cz - positions[i].z < 112;
     }
     for (let i = 0; i < moonRefs.current.length; i++) {
@@ -423,6 +431,19 @@ function Scene({ tier }: { tier: number }) {
       const sp = nebRefs.current[i];
       if (sp) sp.visible = cz - sp.position.z < 130 && sp.position.z - cz < 20;
     }
+
+    // Content activation: which stop is approached, which sub-object is focused.
+    // React state changes only on transitions (a handful per journey).
+    const p = flight.p;
+    let a: { stop: number; sub: number } | null = null;
+    for (let si = 1; si <= 6; si++) {
+      if (Math.abs(p - si) < 0.5) {
+        const cnt = [0, 1, 0, 6, 7, 7, 1][si];
+        a = { stop: si, sub: cnt <= 1 ? 0 : Math.min(cnt - 1, Math.floor((p - si + 0.5) * cnt)) };
+        break;
+      }
+    }
+    setActive((prev) => (prev?.stop === a?.stop && prev?.sub === a?.sub ? prev : a));
   });
 
   const bg = tm("#030006");
@@ -463,7 +484,7 @@ function Scene({ tier }: { tier: number }) {
 
       {BODIES.map((b, i) => (
         <group key={b.name} ref={(el) => { planetRefs.current[i] = el; }}>
-          <group scale={b.r}>
+          <group scale={b.r} ref={(el) => { spinRefs.current[i] = el; }}>
             <mesh rotation={[0, 0, b.tilt]}>
               <sphereGeometry args={[1, tier === 0 ? 32 : 48, tier === 0 ? 22 : 32]} />
               <meshBasicMaterial map={surfByKind[b.kind as Kind]} color={tm(b.token)} />
@@ -487,24 +508,94 @@ function Scene({ tier }: { tier: number }) {
             )}
           </group>
           {b.ringStones != null && <RingStones tex={tex.rock} count={b.ringStones} radius={b.r * 2.1} tilt={b.tilt} />}
+          {/* The section title sits ON the planet, not in empty space. */}
+          {b.stop != null && SECTION[b.stop] && (
+            <Label kick={`// 0${b.stop} · ${b.name}`} title={SECTION[b.stop]} position={[0, b.r + 1.2, 0]} scale={0.55 + b.r * 0.2} />
+          )}
+          {/* Uranus: skill names set into its ring, orbiting with it. */}
+          {b.stop === 2 && (
+            <group ref={(el) => { moonRefs.current[i] = el; }} rotation={[Math.PI / 2 + b.tilt * 0.6, 0, b.tilt * 0.4]}>
+              {SKILLS.map((sk, k) => {
+                const a = (k / SKILLS.length) * Math.PI * 2;
+                const rad = b.r * 1.98;
+                return <Label key={sk} kick="" title={sk} position={[Math.cos(a) * rad, 0, Math.sin(a) * rad]} scale={0.34} />;
+              })}
+            </group>
+          )}
+          {/* Content moons: projects on Saturn, milestones on Jupiter, credentials on Mars. */}
           {b.moons != null && (
             <group ref={(el) => { moonRefs.current[i] = el; }}>
               {Array.from({ length: b.moons }, (_, m) => {
                 const orb = b.r + 1.6 + m * 0.85;
                 const a = (m / b.moons!) * Math.PI * 2;
+                const ms = b.stop === 3 ? 0.44 : 0.22 + (m % 3) * 0.09;
+                const title = b.stop === 3 ? PODS[m]?.title : b.stop === 4 ? MILESTONES[m]?.title : b.stop === 5 ? ITEMS[m]?.title : undefined;
                 return (
-                  <mesh key={m} geometry={tex.rock} position={[Math.cos(a) * orb, Math.sin(a * 2.3) * 0.5, Math.sin(a) * orb]} scale={0.22 + (m % 3) * 0.09}>
-                    <meshBasicMaterial color={new THREE.Color(tm("#c9a2ff")).multiplyScalar(0.62)} />
-                  </mesh>
+                  <group key={m} position={[Math.cos(a) * orb, Math.sin(a * 2.3) * 0.5, Math.sin(a) * orb]}>
+                    <mesh geometry={tex.rock} scale={ms}>
+                      <meshBasicMaterial color={new THREE.Color(tm("#c9a2ff")).multiplyScalar(0.62)} />
+                    </mesh>
+                    {title && <Label kick="" title={title} position={[0, ms + 0.8, 0]} scale={0.42} />}
+                    {b.stop === 3 && active?.stop === 3 && active.sub === m && PODS[m] && (
+                      <AnchorPanel at={[0, ms + 1.9, 0]}>
+                        <PK>{`// project ${m + 1} / ${PODS.length} · ${PODS[m].tag}`}</PK>
+                        <PT>{PODS[m].title}</PT>
+                        <PN>{PODS[m].bullets[0]}</PN>
+                        <PN>{PODS[m].stack.join(" · ")}</PN>
+                        <div>
+                          {PODS[m].github && <PL href={PODS[m].github}>github ↗</PL>}
+                          {PODS[m].live && <PL href={PODS[m].live}>live ↗</PL>}
+                        </div>
+                      </AnchorPanel>
+                    )}
+                    {b.stop === 4 && active?.stop === 4 && active.sub === m && MILESTONES[m] && (
+                      <AnchorPanel at={[0, ms + 1.7, 0]}>
+                        <PK>{`// ${MILESTONES[m].when}`}</PK>
+                        <PT>{MILESTONES[m].title}</PT>
+                        <PN>{MILESTONES[m].place}</PN>
+                        <PN>{MILESTONES[m].note}</PN>
+                      </AnchorPanel>
+                    )}
+                    {b.stop === 5 && active?.stop === 5 && active.sub === m && ITEMS[m] && (
+                      <AnchorPanel at={[0, ms + 1.7, 0]}>
+                        <PK>{`// ${ITEMS[m].group}`}</PK>
+                        <PT>{ITEMS[m].title}</PT>
+                        <PN>{ITEMS[m].by}</PN>
+                      </AnchorPanel>
+                    )}
+                  </group>
                 );
               })}
             </group>
+          )}
+          {/* About panel anchored beside Neptune. */}
+          {b.stop === 1 && active?.stop === 1 && (
+            <AnchorPanel at={[(b.stop % 2 === 1 ? 1 : -1) * (b.r + 2.4), 0.4, 0]}>
+              <PK>{"// Neptune · About"}</PK>
+              <PT>Hardik Sonawane</PT>
+              <PN>AI/ML engineer and data scientist. I build AI that sees, learns and moves: computer vision, deep learning and full-stack products around them.</PN>
+              <PN>7+ projects · 8+ hackathons · 15+ technologies</PN>
+              <PN>{LANGS.join(" · ")}</PN>
+            </AnchorPanel>
           )}
         </group>
       ))}
 
       {/* The Sun: warm core + soft corona, theme-tinted */}
       <group position={SUN_POS} ref={sunRef}>
+        <Label kick="// 06 · The Sun" title="Contact" position={[0, SUN_R + 2.6, 0]} scale={1.2} />
+        {active?.stop === 6 && (
+          <AnchorPanel at={[SUN_R + 3.2, 0.5, 0]}>
+            <PK>{"// open a channel"}</PK>
+            <PT>The Sun answers every frequency</PT>
+            <PN>Internships and junior roles in AI/ML, Computer Vision and Data Science.</PN>
+            <div>
+              <PL href="mailto:sonawanehardik080@gmail.com">email</PL>
+              <PL href="https://github.com/Hardik-Sonawane">github ↗</PL>
+              <PL href="https://linkedin.com/in/hardik-so">linkedin ↗</PL>
+            </div>
+          </AnchorPanel>
+        )}
         <sprite renderOrder={-1} scale={[SUN_R * 5, SUN_R * 5, 1]}>
           <spriteMaterial map={tex.glow} color={tm("#ffc27a")} transparent opacity={0.45} blending={blend()} depthWrite={false} />
         </sprite>
@@ -520,6 +611,68 @@ function Scene({ tier }: { tier: number }) {
 
       <PerfSampler tier={tier} />
     </>
+  );
+}
+
+/** Canvas-texture text label: small kick line over a bold title, theme tinted. */
+function labelTex(kick: string, title: string) {
+  return canvasTex(640, 160, (g) => {
+    g.clearRect(0, 0, 640, 160);
+    g.textBaseline = "top";
+    if (kick) {
+      g.font = "600 25px ui-monospace, SFMono-Regular, monospace";
+      g.fillStyle = tm("#b4c0d6");
+      g.fillText(kick.toUpperCase(), 4, 6);
+    }
+    let fs = 54;
+    g.font = `800 ${fs}px system-ui, -apple-system, sans-serif`;
+    while (g.measureText(title).width > 624 && fs > 26) {
+      fs -= 4;
+      g.font = `800 ${fs}px system-ui, -apple-system, sans-serif`;
+    }
+    g.fillStyle = tm("#f1e8ff");
+    g.fillText(title, 0, 58);
+  });
+}
+
+/** A billboarded text sprite that belongs to a celestial object. */
+function Label({ kick, title, position, scale = 1 }: { kick: string; title: string; position: [number, number, number]; scale?: number }) {
+  const ink = tm("#f1e8ff");
+  const tex = useMemo(() => labelTex(kick, title), [kick, title, ink]);
+  const w = 5.2 * scale;
+  return (
+    <sprite position={position} scale={[w, w * 0.25, 1]}>
+      <spriteMaterial map={tex} transparent depthWrite={false} />
+    </sprite>
+  );
+}
+
+/** Typography for the anchored detail panels (borderless, haloed, no cards). */
+const HALO = { textShadow: "0 1px 12px var(--t-bg), 0 0 24px var(--t-bg), 0 0 60px var(--t-bg)" } as const;
+
+function PK({ children }: { children: ReactNode }) {
+  return <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[color:var(--t-mute)]">{children}</p>;
+}
+function PT({ children }: { children: ReactNode }) {
+  return <h3 className="mt-1 text-lg font-extrabold leading-tight text-[color:var(--t-text)]">{children}</h3>;
+}
+function PN({ children }: { children: ReactNode }) {
+  return <p className="mt-1.5 text-xs leading-relaxed text-[color:var(--t-mute)]">{children}</p>;
+}
+function PL({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} className="pointer-events-auto mr-4 mt-2 inline-block text-sm font-semibold text-[color:var(--t-text)] underline decoration-[color:var(--t-a1)] decoration-2 underline-offset-4">
+      {children}
+    </a>
+  );
+}
+
+/** A detail panel anchored to a 3D object; follows it on screen. */
+function AnchorPanel({ at, children }: { at: [number, number, number]; children: ReactNode }) {
+  return (
+    <Html position={at} zIndexRange={[30, 0]} wrapperClass="univ-panel">
+      <div className="w-60" style={HALO}>{children}</div>
+    </Html>
   );
 }
 
