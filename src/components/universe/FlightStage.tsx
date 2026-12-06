@@ -295,7 +295,7 @@ function ContactStop() {
     <>
       <Kick>{"// 06 · The Sun · Contact"}</Kick>
       <H2>Open a channel</H2>
-      <Note>End of the journey. The Sun answers every frequency. Internships and junior roles in AI/ML, Computer Vision and Data Science.</Note>
+      <p className="mt-4 max-w-md text-sm leading-relaxed text-[color:var(--t-text)] sm:text-base" style={HALO}>End of the journey. The Sun answers every frequency. Internships and junior roles in AI/ML, Computer Vision and Data Science.</p>
       <div className="mt-8 flex flex-col gap-4 text-lg">
         <TLink href="mailto:sonawanehardik080@gmail.com">sonawanehardik080@gmail.com</TLink>
         <TLink href="https://github.com/Hardik-Sonawane">github.com/Hardik-Sonawane ↗</TLink>
