@@ -181,10 +181,10 @@ const BODIES: Body[] = [
   { prog: 5.86, kind: "rock", token: "#b8b0a8", r: 0.45, tilt: 0.1, name: "Mercury" },
 ];
 
-const SUN_R = 9;
+const SUN_R = 13;
 
 function bodyPos(b: Body, i: number): THREE.Vector3 {
-  if (b.kind === "sun") return new THREE.Vector3(0, 2, 6 - (flight.n - 1) * GAP - 70);
+  if (b.kind === "sun") return new THREE.Vector3(0, 1, 6 - (flight.n - 1) * GAP - 42);
   if (b.stop != null) {
     const side = b.stop % 2 === 1 ? 1 : -1;
     return new THREE.Vector3(
