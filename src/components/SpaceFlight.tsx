@@ -328,7 +328,7 @@ const PANELS = buildPanels();
 
 /* ---------- the stage ---------- */
 
-type Flyer = { el: HTMLDivElement; inner: HTMLDivElement; id: string; h: number; start: number; pan: number };
+type Flyer = { el: HTMLDivElement; inner: HTMLDivElement; id: string; h: number; start: number; pan: number; shown: boolean };
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
@@ -345,6 +345,7 @@ function Stage() {
       h: 800,
       start: 0,
       pan: 0,
+      shown: i === 0,
     }));
     const n = flyers.length;
     flight.n = n;
@@ -404,18 +405,19 @@ function Stage() {
       const nxt = flyers[Math.min(n - 1, i + 1)];
       const gap = Math.max(1, nxt.start + nxt.pan - (f0.start + f0.pan));
       const te = easeIO(clamp((y - (f0.start + f0.pan)) / gap, 0, 1));
-      flight.p = i + local * 0.85 + te * 1.15;
+      flight.p = y < f0.start + f0.pan ? i : Math.min(n - 1, i + te);
 
-      for (let j = Math.max(0, i - 1); j <= Math.min(n - 1, i + 2); j++) {
+      for (let j = 0; j < n; j++) {
         const f = flyers[j];
+        const inWin = j >= i - 1 && j <= i + 2;
         const d = 2.2 + (j - flight.p) * 4.0;
         const off = P * (d / 2.2 - 1);
         const el = f.el;
-        if (d <= 0.32 || d > 6.9) {
-          if (el.style.display !== "none") el.style.display = "none";
+        if (!inWin || d <= 0.32 || d > 6.9) {
+          if (f.shown) { f.shown = false; el.style.display = "none"; }
           continue;
         }
-        if (el.style.display === "none") el.style.display = "";
+        if (!f.shown) { f.shown = true; el.style.display = ""; }
         const op =
           d < 1.7 ? clamp((d - 0.32) / 1.0, 0, 1) : d <= 3.4 ? 1 : clamp((6.9 - d) / 3.5, 0, 1);
         const drift = d > 2.2 ? (d - 2.2) * 34 * (j % 2 ? 1 : -1) : -(2.2 - d) * 26 * (j % 2 ? 1 : -1);
