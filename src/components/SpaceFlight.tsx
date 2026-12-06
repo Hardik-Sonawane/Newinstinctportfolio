@@ -411,16 +411,18 @@ function Stage() {
         const d = 2.2 + (j - flight.p) * 3.2;
         const off = P * (d / 2.2 - 1);
         const el = f.el;
-        if (d <= 0.32 || d > 10) {
+        if (d <= 0.32 || d > 6.5) {
           if (el.style.display !== "none") el.style.display = "none";
           continue;
         }
         if (el.style.display === "none") el.style.display = "";
         const op =
-          d < 1.7 ? clamp((d - 0.32) / 1.0, 0, 1) : d < 5.5 ? 1 : clamp(1 - (d - 5.5) / 2.4, 0, 1) * 0.55;
-        const drift = d > 2.2 ? (d - 2.2) * 6 * (j % 2 ? 1 : -1) : -(2.2 - d) * 4 * (j % 2 ? 1 : -1);
+          d < 1.7 ? clamp((d - 0.32) / 1.0, 0, 1) : d <= 3.4 ? 1 : clamp((6.5 - d) / 3.1, 0, 1);
+        const drift = d > 2.2 ? (d - 2.2) * 34 * (j % 2 ? 1 : -1) : -(2.2 - d) * 26 * (j % 2 ? 1 : -1);
         el.style.transform = `translate3d(${drift.toFixed(2)}px, 0, ${(-off).toFixed(1)}px)`;
         el.style.opacity = op.toFixed(3);
+        const pe = j === i ? "" : "none";
+        if (el.style.pointerEvents !== pe) el.style.pointerEvents = pe;
         const lj = clamp((y - f.start) / Math.max(1, f.pan), 0, 1);
         const pan = easeOut(lj) * Math.max(0, f.h - Math.max(360, H - 100));
         f.inner.style.transform = pan > 0.5 ? `translate3d(0, ${(-pan).toFixed(1)}px, 0)` : "";
