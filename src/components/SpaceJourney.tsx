@@ -179,13 +179,13 @@ const BODIES: Body[] = [
   { prog: 5.45, kind: "earth", token: "#7c9cff", r: 0.95, tilt: 0.4, name: "Earth" },
   { prog: 5.68, kind: "rock", token: "#e8c79f", r: 0.7, tilt: 0.2, name: "Venus" },
   { prog: 5.86, kind: "rock", token: "#b8b0a8", r: 0.45, tilt: 0.1, name: "Mercury" },
-  { kind: "sun", token: "#ffd9a0", r: 13, tilt: 0, name: "Sun" },
+  { kind: "sun", token: "#ffd9a0", r: 9, tilt: 0, name: "Sun" },
 ];
 
-const SUN_R = 13;
+const SUN_R = 9;
 
 function bodyPos(b: Body, i: number): THREE.Vector3 {
-  if (b.kind === "sun") return new THREE.Vector3(0, 0.6, 6 - (flight.n - 1) * GAP - 45);
+  if (b.kind === "sun") return new THREE.Vector3(-2.2, -1.6, 6 - (flight.n - 1) * GAP - 60);
   if (b.stop != null) {
     const side = b.stop % 2 === 1 ? 1 : -1;
     return new THREE.Vector3(
@@ -222,7 +222,7 @@ function Scene({ small }: { small: boolean }) {
   );
 
   const positions = useMemo(() => BODIES.map((b, i) => bodyPos(b, i)), []);
-  const sunZ = 6 - (flight.n - 1) * GAP - 45;
+  const sunZ = 6 - (flight.n - 1) * GAP - 60;
 
   // orbit rings: one thin circle per stop planet, centered on the Sun,
   // so crossing the circle means crossing that planet's distance from the Sun
@@ -417,9 +417,12 @@ function Scene({ small }: { small: boolean }) {
       {BODIES.map((b, i) =>
         b.kind === "sun" ? (
           <group key={i} ref={(el) => { planetRefs.current[i] = el; }}>
+            <sprite renderOrder={-1} scale={[SUN_R * 6.5, SUN_R * 6.5, 1]}>
+              <spriteMaterial map={tex.glow} color={tm("#ffd9a0")} transparent opacity={0.8} blending={blend()} depthWrite={false} fog={false} />
+            </sprite>
             <mesh frustumCulled={false}>
               <sphereGeometry args={[SUN_R, small ? 32 : 48, small ? 22 : 32]} />
-              <meshBasicMaterial color={new THREE.Color(2.4, 1.8, 1.05)} fog={false} toneMapped={false} />
+              <meshBasicMaterial color={new THREE.Color(tm("#ffb25c")).multiplyScalar(2.1)} fog={false} toneMapped={false} />
             </mesh>
             <pointLight color="#ffb25c" intensity={small ? 900 : 1400} distance={0} decay={2} />
           </group>
