@@ -156,6 +156,15 @@ function nebulaTex(seed: number) {
       g.fillStyle = gr;
       g.fillRect(0, 0, 256, 256);
     }
+    // Radial mask so the sprite edge fades to zero (no visible square boundary).
+    g.globalCompositeOperation = "destination-in";
+    const mask = g.createRadialGradient(128, 128, 40, 128, 128, 128);
+    mask.addColorStop(0, "rgba(0,0,0,1)");
+    mask.addColorStop(0.75, "rgba(0,0,0,0.55)");
+    mask.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = mask;
+    g.fillRect(0, 0, 256, 256);
+    g.globalCompositeOperation = "source-over";
   });
 }
 
@@ -447,12 +456,12 @@ function Scene({ tier }: { tier: number }) {
 
       {/* The Sun: warm core + soft corona, theme-tinted */}
       <group position={SUN_POS}>
-        <sprite renderOrder={-1} scale={[SUN_R * 6, SUN_R * 6, 1]}>
-          <spriteMaterial map={tex.glow} color={tm("#ffd9a0")} transparent opacity={0.6} blending={blend()} depthWrite={false} />
+        <sprite renderOrder={-1} scale={[SUN_R * 5, SUN_R * 5, 1]}>
+          <spriteMaterial map={tex.glow} color={tm("#ffc27a")} transparent opacity={0.45} blending={blend()} depthWrite={false} />
         </sprite>
         <mesh>
           <sphereGeometry args={[SUN_R, tier === 0 ? 32 : 48, tier === 0 ? 22 : 32]} />
-          <meshBasicMaterial color={new THREE.Color(tm("#ffb25c")).multiplyScalar(1.35)} toneMapped={false} />
+          <meshBasicMaterial color={new THREE.Color(tm("#ff8f3c")).multiplyScalar(0.85)} toneMapped={false} />
         </mesh>
         <mesh scale={0.62}>
           <sphereGeometry args={[SUN_R, 32, 22]} />
