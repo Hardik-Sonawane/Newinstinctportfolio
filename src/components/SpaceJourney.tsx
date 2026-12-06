@@ -383,7 +383,13 @@ function Scene({ small }: { small: boolean }) {
 
 export default function SpaceJourney() {
   useThemeColors();
-  const low = useLowPower();
+  const lowDetected = useLowPower();
+  // ?space=full forces the full scene on weak devices, for testing
+  const [forced, setForced] = useState(false);
+  useEffect(() => {
+    setForced(new URLSearchParams(window.location.search).get("space") === "full");
+  }, []);
+  const low = lowDetected && !forced;
   const [small, setSmall] = useState(false);
   const [covered, setCovered] = useState(false);
 
