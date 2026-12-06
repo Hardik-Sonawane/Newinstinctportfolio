@@ -200,7 +200,8 @@ function bodyPos(b: Body, i: number): THREE.Vector3 {
 
 function Scene({ small }: { small: boolean }) {
   useThemeColors();
-  const { camera } = useThree();
+  const { camera, scene } = useThree();
+  useEffect(() => { (window as unknown as { __sj: unknown }).__sj = { scene, camera, flight }; }, [scene, camera]);
   const light = isLight();
   const cam = useRef({ s: 0, v: 0, lastS: 0 });
   const planetRefs = useRef<(THREE.Group | null)[]>([]);
