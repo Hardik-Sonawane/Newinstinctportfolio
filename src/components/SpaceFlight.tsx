@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useEffect, useRef } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import Hero from "./Hero";
 import About from "./About";
 import Skills from "./Skills";
@@ -293,13 +293,36 @@ function LangCard() {
   );
 }
 
+/** Mounts children only once they first become visible: canvases sized while
+ * their panel is hidden (display:none) would never measure themselves. */
+function LazyShow({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || on) return;
+    const io = new IntersectionObserver(
+      (es) => {
+        if (es[0].isIntersecting) {
+          setOn(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.01 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [on]);
+  return <div ref={ref}>{on ? children : null}</div>;
+}
+
 /* ---------- the flight path ---------- */
 
 function buildPanels(): Panel[] {
   const out: Panel[] = [];
   out.push({ id: "top", node: <Hero /> });
   out.push({ id: "about", node: <div className="relative"><Rock seed={101} className="-inset-6 sm:-inset-10" /><About /></div> });
-  out.push({ id: "skills", node: <div className="relative"><Rock seed={131} className="-inset-4 sm:-inset-8" /><Skills /></div> });
+  out.push({ id: "skills", node: <div className="relative"><Rock seed={131} className="-inset-4 sm:-inset-8" /><LazyShow><Skills /></LazyShow></div> });
   out.push({
     id: "projects",
     node: <Deck n={3} no="03 · Projects" title={<>Things I have <Grad>launched</Grad> into the verse</>}
@@ -320,7 +343,7 @@ function buildPanels(): Panel[] {
   });
   ITEMS.forEach((it, i) => out.push({ id: `cred-${i}`, node: <CredCard it={it} i={i} /> }));
   out.push({ id: "langs", node: <LangCard /> });
-  out.push({ id: "contact", node: <div className="relative"><Rock seed={151} className="-inset-6 sm:-inset-10" /><Contact /></div> });
+  out.push({ id: "contact", node: <div className="relative"><Rock seed={151} className="-inset-6 sm:-inset-10" /><LazyShow><Contact /></LazyShow></div> });
   return out;
 }
 
@@ -417,7 +440,11 @@ function Stage() {
           if (f.shown) { f.shown = false; el.style.display = "none"; }
           continue;
         }
-        if (!f.shown) { f.shown = true; el.style.display = ""; }
+        if (!f.shown) {
+          f.shown = true;
+          el.style.display = "";
+          window.dispatchEvent(new Event("resize"));
+        }
         const op =
           d < 1.7 ? clamp((d - 0.32) / 1.0, 0, 1) : d <= 3.4 ? 1 : clamp((6.9 - d) / 3.5, 0, 1);
         const drift = d > 2.2 ? (d - 2.2) * 34 * (j % 2 ? 1 : -1) : -(2.2 - d) * 26 * (j % 2 ? 1 : -1);
