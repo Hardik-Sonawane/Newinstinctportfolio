@@ -26,8 +26,8 @@ import { flight } from "./FlightStage";
 
 const GAP = 60;
 const N = 7; // stops: 0 hero, 1..6 sections
-const SUN_R = 10;
-const SUN_POS = new THREE.Vector3(0, -0.5, 6 - (N - 1) * GAP - 55);
+const SUN_R = 8;
+const SUN_POS = new THREE.Vector3(0, -0.5, 6 - (N - 1) * GAP - 60);
 
 function rng(seed: number) {
   let s = seed >>> 0 || 1;
@@ -222,7 +222,7 @@ function useFlightCurve() {
       const side = i % 2 === 1 ? 1 : -1;
       pts.push(new THREE.Vector3(side * 1.5, ((i % 3) - 1) * 0.8 + 0.2, 6 - i * GAP));
     }
-    pts.push(new THREE.Vector3(0.4, 0, SUN_POS.z + 40));
+    pts.push(new THREE.Vector3(0.4, 0, SUN_POS.z + 52));
     const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal", 0.5);
     curve.arcLengthDivisions = 400;
     return curve;
@@ -452,7 +452,11 @@ function Scene({ tier }: { tier: number }) {
         </sprite>
         <mesh>
           <sphereGeometry args={[SUN_R, tier === 0 ? 32 : 48, tier === 0 ? 22 : 32]} />
-          <meshBasicMaterial color={new THREE.Color(tm("#ffb25c")).multiplyScalar(2.0)} toneMapped={false} />
+          <meshBasicMaterial color={new THREE.Color(tm("#ffb25c")).multiplyScalar(1.35)} toneMapped={false} />
+        </mesh>
+        <mesh scale={0.62}>
+          <sphereGeometry args={[SUN_R, 32, 22]} />
+          <meshBasicMaterial color={new THREE.Color(tm("#fff3d0")).multiplyScalar(2.1)} toneMapped={false} />
         </mesh>
         <pointLight color="#ffb25c" intensity={1200} distance={0} decay={2} />
       </group>
