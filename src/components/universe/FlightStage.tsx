@@ -364,7 +364,7 @@ export default function FlightStage() {
               className={`absolute inset-0 flex items-center px-6 pb-14 pt-24 sm:px-14 ${st.side === "left" ? "justify-start" : "justify-end"}`}
               style={{ opacity: op, transform: `translateY(${(1 - op) * 26}px)` }}
             >
-              <div className={`w-full max-w-xl ${st.side === "right" ? "text-right" : ""} ${st.side === "right" ? "[&_.flex]:justify-end" : ""}`} style={HALO}>
+              <div className={`w-full max-w-xl ${st.side === "right" ? "text-right pr-10 sm:pr-0" : ""} ${st.side === "right" ? "[&_.flex]:justify-end" : ""}`} style={HALO}>
                 {st.node}
               </div>
             </div>
