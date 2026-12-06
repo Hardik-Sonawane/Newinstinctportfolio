@@ -487,7 +487,7 @@ function Scene({ tier }: { tier: number }) {
           <group scale={b.r} ref={(el) => { spinRefs.current[i] = el; }}>
             <mesh rotation={[0, 0, b.tilt]}>
               <sphereGeometry args={[1, tier === 0 ? 32 : 48, tier === 0 ? 22 : 32]} />
-              <meshBasicMaterial map={surfByKind[b.kind as Kind]} color={tm(b.token)} />
+              <meshBasicMaterial map={surfByKind[b.kind as Kind]} color={new THREE.Color(tm(b.token)).multiplyScalar(0.62)} />
             </mesh>
             <mesh scale={1.06}>
               <sphereGeometry args={[1, 24, 16]} />
@@ -533,40 +533,42 @@ function Scene({ tier }: { tier: number }) {
                 return (
                   <group key={m} position={[Math.cos(a) * orb, Math.sin(a * 2.3) * 0.5, Math.sin(a) * orb]}>
                     <mesh geometry={tex.rock} scale={ms}>
-                      <meshBasicMaterial color={new THREE.Color(tm("#c9a2ff")).multiplyScalar(0.62)} />
+                      <meshBasicMaterial color={new THREE.Color(tm("#c9a2ff")).multiplyScalar(0.38)} />
                     </mesh>
-                    {title && <Label kick="" title={title} position={[0, ms + 0.8, 0]} scale={0.42} />}
-                    {b.stop === 3 && active?.stop === 3 && active.sub === m && PODS[m] && (
-                      <AnchorPanel at={[0, ms + 1.9, 0]}>
-                        <PK>{`// project ${m + 1} / ${PODS.length} · ${PODS[m].tag}`}</PK>
-                        <PT>{PODS[m].title}</PT>
-                        <PN>{PODS[m].bullets[0]}</PN>
-                        <PN>{PODS[m].stack.join(" · ")}</PN>
-                        <div>
-                          {PODS[m].github && <PL href={PODS[m].github}>github ↗</PL>}
-                          {PODS[m].live && <PL href={PODS[m].live}>live ↗</PL>}
-                        </div>
-                      </AnchorPanel>
-                    )}
-                    {b.stop === 4 && active?.stop === 4 && active.sub === m && MILESTONES[m] && (
-                      <AnchorPanel at={[0, ms + 1.7, 0]}>
-                        <PK>{`// ${MILESTONES[m].when}`}</PK>
-                        <PT>{MILESTONES[m].title}</PT>
-                        <PN>{MILESTONES[m].place}</PN>
-                        <PN>{MILESTONES[m].note}</PN>
-                      </AnchorPanel>
-                    )}
-                    {b.stop === 5 && active?.stop === 5 && active.sub === m && ITEMS[m] && (
-                      <AnchorPanel at={[0, ms + 1.7, 0]}>
-                        <PK>{`// ${ITEMS[m].group}`}</PK>
-                        <PT>{ITEMS[m].title}</PT>
-                        <PN>{ITEMS[m].by}</PN>
-                      </AnchorPanel>
-                    )}
+                    {title && <Label kick="" title={title} position={[0, ms + 1.1, 0]} scale={0.34} />}
+
                   </group>
                 );
               })}
             </group>
+          )}
+          {/* Detail panel anchored beside the planet; cycles its sub-objects. */}
+          {b.stop === 3 && active?.stop === 3 && PODS[active.sub] && (
+            <AnchorPanel at={[(b.stop % 2 === 1 ? 1 : -1) * (b.r + 2.4), 0.6, 0]}>
+              <PK>{`// project ${active.sub + 1} / ${PODS.length} · ${PODS[active.sub].tag}`}</PK>
+              <PT>{PODS[active.sub].title}</PT>
+              <PN>{PODS[active.sub].bullets[0]}</PN>
+              <PN>{PODS[active.sub].stack.join(" · ")}</PN>
+              <div>
+                {PODS[active.sub].github ? <PL href={PODS[active.sub].github as string}>github ↗</PL> : null}
+                {PODS[active.sub].live ? <PL href={PODS[active.sub].live as string}>live ↗</PL> : null}
+              </div>
+            </AnchorPanel>
+          )}
+          {b.stop === 4 && active?.stop === 4 && MILESTONES[active.sub] && (
+            <AnchorPanel at={[(b.stop % 2 === 1 ? 1 : -1) * (b.r + 2.4), 0.6, 0]}>
+              <PK>{`// ${MILESTONES[active.sub].when}`}</PK>
+              <PT>{MILESTONES[active.sub].title}</PT>
+              <PN>{MILESTONES[active.sub].place}</PN>
+              <PN>{MILESTONES[active.sub].note}</PN>
+            </AnchorPanel>
+          )}
+          {b.stop === 5 && active?.stop === 5 && ITEMS[active.sub] && (
+            <AnchorPanel at={[(b.stop % 2 === 1 ? 1 : -1) * (b.r + 2.4), 0.6, 0]}>
+              <PK>{`// ${ITEMS[active.sub].group}`}</PK>
+              <PT>{ITEMS[active.sub].title}</PT>
+              <PN>{ITEMS[active.sub].by}</PN>
+            </AnchorPanel>
           )}
           {/* About panel anchored beside Neptune. */}
           {b.stop === 1 && active?.stop === 1 && (
