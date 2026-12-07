@@ -39,8 +39,9 @@ export default function FlightStage() {
         flight.y = y * (flight.n + 1) - 1;
         // light smoothing here; the scene adds its own damping on top
         flight.p += (flight.y - flight.p) * 0.18;
-        // React only re-renders while the hero fade can still change.
-        if (flight.p < 1.2) setS((prev) => (Math.abs(flight.p - prev) > 0.002 ? flight.p : prev));
+        // React only re-renders while the hero fade can still change (and
+        // again near the far end, so fast jumps past 1.2 still hide it).
+        if (flight.p < 1.2 || flight.p > 5.9) setS((prev) => (Math.abs(flight.p - prev) > 0.002 ? flight.p : prev));
       }
       raf = requestAnimationFrame(loop);
     };
