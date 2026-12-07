@@ -404,10 +404,7 @@ function Scene({ tier }: { tier: number }) {
       new THREE.TextureLoader()
         .loadAsync(`/textures/${file}.jpg`)
         .then((t) => {
-          if (dead) {
-            t.dispose();
-            return;
-          }
+          // Always keep the load: scrolling past a stop must not drop it.
           t.colorSpace = THREE.SRGBColorSpace;
           t.anisotropy = 4;
           setMaps((m) => (m[n] ? m : { ...m, [n]: t }));
@@ -740,7 +737,7 @@ function Scene({ tier }: { tier: number }) {
         <mesh>
           <sphereGeometry args={[SUN_R, tier === 0 ? 32 : 48, tier === 0 ? 22 : 32]} />
           {maps.Sun ? (
-            <meshBasicMaterial map={maps.Sun} color={new THREE.Color(1.6, 1.42, 1.18)} toneMapped={false} />
+            <meshBasicMaterial map={maps.Sun} color={new THREE.Color(1.22, 1.08, 0.88)} toneMapped={false} />
           ) : (
             <meshBasicMaterial color={new THREE.Color(tm("#ff8f3c")).multiplyScalar(0.85)} toneMapped={false} />
           )}
