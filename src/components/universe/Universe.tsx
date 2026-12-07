@@ -1,7 +1,6 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
 import { PODS, MILESTONES, ITEMS, SKILLS, LANGS } from "./content";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
@@ -605,43 +604,44 @@ function Scene({ tier }: { tier: number }) {
               })}
             </group>
           )}
-          {/* Detail panel anchored beside the planet; cycles its sub-objects. */}
+          {/* World placard: the active item's details as a textured plane in
+              the scene itself, beside its planet (never a screen overlay). */}
           {b.stop === 3 && active?.stop === 3 && PODS[active.sub] && (
-            <AnchorPanel at={panelSpot(b.r, b.stop)}>
-              <PK>{`// project ${active.sub + 1} / ${PODS.length} · ${PODS[active.sub].tag}`}</PK>
-              <PT>{PODS[active.sub].title}</PT>
-              <PN>{PODS[active.sub].bullets[0]}</PN>
-              <PN>{PODS[active.sub].stack.join(" · ")}</PN>
-              <div>
-                {PODS[active.sub].github ? <PL href={PODS[active.sub].github as string}>github ↗</PL> : null}
-                {PODS[active.sub].live ? <PL href={PODS[active.sub].live as string}>live ↗</PL> : null}
-              </div>
-            </AnchorPanel>
+            <Placard
+              at={placardSpot(b.r, b.stop)}
+              kick={`// project ${active.sub + 1} / ${PODS.length} · ${PODS[active.sub].tag}`}
+              title={PODS[active.sub].title}
+              lines={[PODS[active.sub].bullets[0], PODS[active.sub].stack.join(" · ")]}
+              foot={[PODS[active.sub].github ? "github ↗" : "", PODS[active.sub].live ? "live ↗" : ""].filter(Boolean).join("     ")}
+            />
           )}
           {b.stop === 4 && active?.stop === 4 && MILESTONES[active.sub] && (
-            <AnchorPanel at={panelSpot(b.r, b.stop)}>
-              <PK>{`// ${MILESTONES[active.sub].when}`}</PK>
-              <PT>{MILESTONES[active.sub].title}</PT>
-              <PN>{MILESTONES[active.sub].place}</PN>
-              <PN>{MILESTONES[active.sub].note}</PN>
-            </AnchorPanel>
+            <Placard
+              at={placardSpot(b.r, b.stop)}
+              kick={`// ${MILESTONES[active.sub].when}`}
+              title={MILESTONES[active.sub].title}
+              lines={[MILESTONES[active.sub].place, MILESTONES[active.sub].note]}
+            />
           )}
           {b.stop === 5 && active?.stop === 5 && ITEMS[active.sub] && (
-            <AnchorPanel at={panelSpot(b.r, b.stop)}>
-              <PK>{`// ${ITEMS[active.sub].group}`}</PK>
-              <PT>{ITEMS[active.sub].title}</PT>
-              <PN>{ITEMS[active.sub].by}</PN>
-            </AnchorPanel>
+            <Placard
+              at={placardSpot(b.r, b.stop)}
+              kick={`// ${ITEMS[active.sub].group}`}
+              title={ITEMS[active.sub].title}
+              lines={[ITEMS[active.sub].by]}
+            />
           )}
-          {/* About panel anchored beside Neptune. */}
           {b.stop === 1 && active?.stop === 1 && (
-            <AnchorPanel at={panelSpot(b.r, b.stop)}>
-              <PK>{"// Neptune · About"}</PK>
-              <PT>Hardik Sonawane</PT>
-              <PN>AI/ML engineer and data scientist. I build AI that sees, learns and moves: computer vision, deep learning and full-stack products around them.</PN>
-              <PN>7+ projects · 8+ hackathons · 15+ technologies</PN>
-              <PN>{LANGS.join(" · ")}</PN>
-            </AnchorPanel>
+            <Placard
+              at={placardSpot(b.r, b.stop)}
+              kick="// Neptune · About"
+              title="Hardik Sonawane"
+              lines={[
+                "AI/ML engineer and data scientist. I build AI that sees, learns and moves: computer vision, deep learning and full-stack products around them.",
+                "7+ projects · 8+ hackathons · 15+ technologies",
+                LANGS.join(" · "),
+              ]}
+            />
           )}
         </group>
       ))}
@@ -650,16 +650,13 @@ function Scene({ tier }: { tier: number }) {
       <group position={SUN_POS} ref={sunRef}>
         <Label kick="// 06 · The Sun" title="Contact" position={[0, SUN_R + 2.6, 0]} scale={1.2} />
         {active?.stop === 6 && (
-          <AnchorPanel at={panelSpot(SUN_R, 1)}>
-            <PK>{"// open a channel"}</PK>
-            <PT>The Sun answers every frequency</PT>
-            <PN>Internships and junior roles in AI/ML, Computer Vision and Data Science.</PN>
-            <div>
-              <PL href="mailto:sonawanehardik080@gmail.com">email</PL>
-              <PL href="https://github.com/Hardik-Sonawane">github ↗</PL>
-              <PL href="https://linkedin.com/in/hardik-so">linkedin ↗</PL>
-            </div>
-          </AnchorPanel>
+          <Placard
+            at={placardSpot(SUN_R, 1)}
+            kick="// open a channel"
+            title="The Sun answers every frequency"
+            lines={["Internships and junior roles in AI/ML, Computer Vision and Data Science."]}
+            foot="sonawanehardik080@gmail.com  ·  github.com/Hardik-Sonawane  ·  linkedin.com/in/hardik-so"
+          />
         )}
         <sprite renderOrder={-1} scale={[SUN_R * 5, SUN_R * 5, 1]}>
           <spriteMaterial map={tex.glow} color={tm("#ffc27a")} transparent opacity={0.45} blending={blend()} depthWrite={false} />
@@ -713,48 +710,88 @@ function Label({ kick, title, position, scale = 1 }: { kick: string; title: stri
 }
 
 /** Typography for the anchored detail panels (borderless, haloed, no cards). */
-const HALO = { textShadow: "0 1px 12px var(--t-bg), 0 0 24px var(--t-bg), 0 0 60px var(--t-bg)" } as const;
-
-function PK({ children }: { children: ReactNode }) {
-  return <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[color:var(--t-mute)]">{children}</p>;
-}
-function PT({ children }: { children: ReactNode }) {
-  return <h3 className="mt-1 text-lg font-extrabold leading-tight text-[color:var(--t-text)]">{children}</h3>;
-}
-function PN({ children }: { children: ReactNode }) {
-  return <p className="mt-1.5 text-xs leading-relaxed text-[color:var(--t-mute)]">{children}</p>;
-}
-function PL({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a href={href} className="pointer-events-auto mr-4 mt-2 inline-block text-sm font-semibold text-[color:var(--t-text)] underline decoration-[color:var(--t-a1)] decoration-2 underline-offset-4">
-      {children}
-    </a>
-  );
-}
-
-/** A detail panel anchored to a 3D object; follows it on screen. */
-function AnchorPanel({ at, children }: { at: [number, number, number]; children: ReactNode }) {
-  // Narrow screens: pin the card to the bottom of the viewport through the
-  // Html projection itself, so it stays fully visible even when its planet
-  // sits near a screen edge. (A body portal here crashes the R3F reconciler.)
-  if (typeof window !== "undefined" && window.innerWidth < 640) {
-    return (
-      <Html calculatePosition={() => [window.innerWidth / 2, window.innerHeight - 210]} zIndexRange={[30, 0]} wrapperClass="univ-panel">
-        <div style={{ ...HALO, width: "min(86vw, 340px)", transform: "translateX(-50%)" }}>{children}</div>
-      </Html>
-    );
+/** Word-wrap helper for placard text. */
+function wrapLine(g: CanvasRenderingContext2D, text: string, max: number): string[] {
+  const words = text.split(" ");
+  const out: string[] = [];
+  let cur = "";
+  for (const w of words) {
+    const t = cur ? cur + " " + w : w;
+    if (cur && g.measureText(t).width > max) {
+      out.push(cur);
+      cur = w;
+    } else cur = t;
   }
+  if (cur) out.push(cur);
+  return out;
+}
+
+/** The active item's detail card drawn to a canvas texture: a world object. */
+function placardTex(kick: string, title: string, lines: string[], foot: string) {
+  return canvasTex(1024, 576, (g) => {
+    g.clearRect(0, 0, 1024, 576);
+    g.beginPath();
+    g.roundRect(6, 6, 1012, 564, 26);
+    g.globalAlpha = 0.78;
+    g.fillStyle = tm("#030006");
+    g.fill();
+    g.globalAlpha = 0.55;
+    g.strokeStyle = tm("#a35cff");
+    g.lineWidth = 3;
+    g.stroke();
+    g.globalAlpha = 1;
+    g.textBaseline = "top";
+    g.font = "600 26px ui-monospace, SFMono-Regular, monospace";
+    g.fillStyle = tm("#a35cff");
+    g.fillText(kick.toUpperCase().slice(0, 72), 40, 36);
+    let fs = 58;
+    g.font = `800 ${fs}px system-ui, -apple-system, sans-serif`;
+    while (g.measureText(title).width > 940 && fs > 30) {
+      fs -= 4;
+      g.font = `800 ${fs}px system-ui, -apple-system, sans-serif`;
+    }
+    g.fillStyle = tm("#f1e8ff");
+    g.fillText(title, 40, 84);
+    g.font = "400 29px system-ui, -apple-system, sans-serif";
+    g.fillStyle = tm("#b4c0d6");
+    let y = 172;
+    for (const line of lines) {
+      for (const w of wrapLine(g, line, 944)) {
+        if (y > 460) break;
+        g.fillText(w, 40, y);
+        y += 42;
+      }
+      y += 10;
+    }
+    if (foot) {
+      g.font = "600 26px ui-monospace, SFMono-Regular, monospace";
+      g.fillStyle = tm("#a35cff");
+      g.fillText(foot.slice(0, 76), 40, 514);
+    }
+  });
+}
+
+/** A placard plane floating beside its planet; part of the 3D world. */
+function Placard({ at, kick, title, lines, foot = "" }: { at: [number, number, number]; kick: string; title: string; lines: string[]; foot?: string }) {
+  const t = useMemo(
+    () => placardTex(kick, title, lines, foot),
+    // tm() values in the deps redraw the texture when the theme changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [kick, title, lines.join("|"), foot, tm("#030006"), tm("#f1e8ff"), tm("#b4c0d6"), tm("#a35cff")],
+  );
+  useEffect(() => () => t.dispose(), [t]);
   return (
-    <Html position={at} center zIndexRange={[30, 0]} wrapperClass="univ-panel">
-      <div className="w-60" style={HALO}>{children}</div>
-    </Html>
+    <mesh position={at}>
+      <planeGeometry args={[5.4, 3.04]} />
+      <meshBasicMaterial map={t} transparent depthWrite={false} />
+    </mesh>
   );
 }
 
-/** Panel anchor: beside the planet on wide screens, below it on narrow ones. */
-function panelSpot(r: number, stop: number): [number, number, number] {
-  if (typeof window !== "undefined" && window.innerWidth < 640) return [0, -(r + 3.0), 0];
-  return [(stop % 2 === 1 ? 1 : -1) * (r + 2.4), 0.6, 0];
+/** Placard anchor: beside the planet on wide screens, below it on narrow. */
+function placardSpot(r: number, stop: number): [number, number, number] {
+  if (typeof window !== "undefined" && window.innerWidth < 640) return [0, -(r + 3.1), 0];
+  return [(stop % 2 === 1 ? 1 : -1) * (r + 3.8), 0.8, 0];
 }
 
 /** Saturn's ring of project stones: one instanced mesh. */
