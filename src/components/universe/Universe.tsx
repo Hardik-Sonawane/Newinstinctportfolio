@@ -220,6 +220,33 @@ const BODIES: Body[] = [
   { prog: 5.86, kind: "rock", token: "#b8b0a8", r: 0.45, tilt: 0.1, name: "Mercury" },
 ];
 
+/** Real planet surface maps (Solar System Scope, CC BY 4.0, resized 1024x512).
+ *  Streamed only for planets near the camera; distant planets keep the
+ *  generated canvas textures. See public/CREDITS.md. */
+const TEX_FILE: Record<string, string> = {
+  Neptune: "1-neptune", Uranus: "2-uranus", Saturn: "3-saturn", Jupiter: "4-jupiter",
+  Mars: "5-mars", Earth: "6-earth_daymap", Venus: "7-venus_surface", Mercury: "8-mercury", Sun: "9-sun",
+};
+
+const ATMO_VERT = `
+varying vec3 vN;
+varying vec3 vP;
+void main() {
+  vN = normalize(normalMatrix * normal);
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vP = mv.xyz;
+  gl_Position = projectionMatrix * mv;
+}`;
+
+const ATMO_FRAG = `
+uniform vec3 uColor;
+varying vec3 vN;
+varying vec3 vP;
+void main() {
+  float f = pow(1.0 - abs(dot(normalize(vN), normalize(-vP))), 2.6);
+  gl_FragColor = vec4(uColor, f * 0.85);
+}`;
+
 /** Section title per stop (the Sun/contact is handled separately). */
 const SECTION: Record<number, string> = { 1: "About", 2: "Skills", 3: "Projects", 4: "Experience", 5: "Credentials" };
 
@@ -360,6 +387,39 @@ function Scene({ tier }: { tier: number }) {
   const sunRef = useRef<THREE.Group | null>(null);
   const spinRefs = useRef<(THREE.Group | null)[]>([]);
   const [active, setActive] = useState<{ stop: number; sub: number } | null>(null);
+
+  // Real surface maps, streamed for the planets near the active stop only.
+  const [maps, setMaps] = useState<Record<string, THREE.Texture>>({});
+  const loadedRef = useRef<Record<string, boolean>>({});
+  const activeStop = active?.stop ?? -1;
+  useEffect(() => {
+    if (activeStop < 0) return;
+    const wanted = BODIES.filter((b) => Math.abs((b.stop ?? b.prog ?? -9) - activeStop) <= 1.2).map((b) => b.name);
+    if (activeStop >= 5) wanted.push("Sun");
+    let dead = false;
+    for (const n of wanted) {
+      const file = TEX_FILE[n];
+      if (!file || loadedRef.current[n]) continue;
+      loadedRef.current[n] = true;
+      new THREE.TextureLoader()
+        .loadAsync(`/textures/${file}.jpg`)
+        .then((t) => {
+          if (dead) {
+            t.dispose();
+            return;
+          }
+          t.colorSpace = THREE.SRGBColorSpace;
+          t.anisotropy = 4;
+          setMaps((m) => (m[n] ? m : { ...m, [n]: t }));
+        })
+        .catch(() => {
+          delete loadedRef.current[n];
+        });
+    }
+    return () => {
+      dead = true;
+    };
+  }, [activeStop]);
   const nebRefs = useRef<(THREE.Sprite | null)[]>([]);
   const starRefs = useRef<(THREE.Object3D | null)[]>([]);
 
@@ -517,6 +577,8 @@ function Scene({ tier }: { tier: number }) {
       <fog attach="fog" args={[bg, 16, 100]} />
       <ambientLight intensity={0.55} />
 
+      <ambientLight intensity={0.32} />
+      <directionalLight position={[26, 16, 30]} intensity={1.5} />
       {starChunks.map((ch, i) => (
         <points key={i} geometry={ch.geo} ref={(el) => { starRefs.current[i] = el; }}>
           <pointsMaterial
@@ -549,11 +611,25 @@ function Scene({ tier }: { tier: number }) {
           <group scale={b.r} ref={(el) => { spinRefs.current[i] = el; }}>
             <mesh rotation={[0, 0, b.tilt]}>
               <sphereGeometry args={[1, tier === 0 ? 32 : 48, tier === 0 ? 22 : 32]} />
-              <meshBasicMaterial map={surfByKind[b.kind as Kind]} color={new THREE.Color(tm(b.token)).multiplyScalar(0.62)} />
+              {maps[b.name] ? (
+                <meshStandardMaterial map={maps[b.name]} roughness={0.95} metalness={0} />
+              ) : (
+                <meshBasicMaterial map={surfByKind[b.kind as Kind]} color={new THREE.Color(tm(b.token)).multiplyScalar(0.62)} />
+              )}
             </mesh>
-            <mesh scale={1.06}>
+            <mesh scale={1.16} key={`atmo-${tm(b.token)}`}>
               <sphereGeometry args={[1, 24, 16]} />
-              <meshBasicMaterial color={tm(b.token)} transparent opacity={0.13} side={THREE.BackSide} depthWrite={false} blending={blend()} />
+              <shaderMaterial
+                args={[{
+                  uniforms: { uColor: { value: new THREE.Color(tm(b.token)) } },
+                  vertexShader: ATMO_VERT,
+                  fragmentShader: ATMO_FRAG,
+                  transparent: true,
+                  blending: blend(),
+                  depthWrite: false,
+                  side: THREE.BackSide,
+                }]}
+              />
             </mesh>
             {b.ring && (
               <mesh rotation={[Math.PI / 2 + b.tilt * 0.6, 0, b.tilt * 0.4]}>
@@ -663,7 +739,11 @@ function Scene({ tier }: { tier: number }) {
         </sprite>
         <mesh>
           <sphereGeometry args={[SUN_R, tier === 0 ? 32 : 48, tier === 0 ? 22 : 32]} />
-          <meshBasicMaterial color={new THREE.Color(tm("#ff8f3c")).multiplyScalar(0.85)} toneMapped={false} />
+          {maps.Sun ? (
+            <meshBasicMaterial map={maps.Sun} color={new THREE.Color(tm("#ff8f3c")).multiplyScalar(1.15)} toneMapped={false} />
+          ) : (
+            <meshBasicMaterial color={new THREE.Color(tm("#ff8f3c")).multiplyScalar(0.85)} toneMapped={false} />
+          )}
         </mesh>
         <mesh scale={0.62}>
           <sphereGeometry args={[SUN_R, 32, 22]} />
