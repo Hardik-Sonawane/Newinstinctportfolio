@@ -740,7 +740,7 @@ function Scene({ tier }: { tier: number }) {
         <mesh>
           <sphereGeometry args={[SUN_R, tier === 0 ? 32 : 48, tier === 0 ? 22 : 32]} />
           {maps.Sun ? (
-            <meshBasicMaterial map={maps.Sun} color={new THREE.Color(tm("#ff8f3c")).multiplyScalar(1.15)} toneMapped={false} />
+            <meshBasicMaterial map={maps.Sun} color={new THREE.Color(1.6, 1.42, 1.18)} toneMapped={false} />
           ) : (
             <meshBasicMaterial color={new THREE.Color(tm("#ff8f3c")).multiplyScalar(0.85)} toneMapped={false} />
           )}
