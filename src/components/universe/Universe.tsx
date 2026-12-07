@@ -638,9 +638,9 @@ function Scene({ tier }: { tier: number }) {
           day/night terminator. One faint cool fill keeps the night side
           readable. Flat (basic) materials ignore lights, so far planets
           and theme-tinted UI objects are untouched. */}
-      <ambientLight intensity={0.22} />
+      <ambientLight intensity={0.3} />
       <directionalLight position={[34, 10, 22]} intensity={2.4} color="#fff1de" />
-      <directionalLight position={[-20, -8, -16]} intensity={0.2} color="#9fb4ff" />
+      <directionalLight position={[-20, -8, -16]} intensity={0.25} color="#9fb4ff" />
       {starChunks.map((ch, i) => (
         <points key={i} geometry={ch.geo} ref={(el) => { starRefs.current[i] = el; }}>
           <pointsMaterial
