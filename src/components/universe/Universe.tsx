@@ -936,7 +936,7 @@ function HeroLine({ txt }: { txt: string }) {
   const face = light ? tm("#a35cff") : tm("#c79bff");
   const side = light ? tm("#7c3aed") : tm("#a35cff");
   return (
-    <Text3D font={HERO_FONT} size={1} height={0.16} curveSegments={9} bevelEnabled bevelSize={0.008} bevelThickness={0.015} bevelSegments={2} letterSpacing={0.04}>
+    <Text3D font={HERO_FONT} size={1} height={0.16} curveSegments={6} bevelEnabled bevelSize={0.008} bevelThickness={0.015} bevelSegments={1} letterSpacing={0.04}>
       {txt}
       <meshStandardMaterial attach="material-0" color={face} emissive={face} emissiveIntensity={0.45} metalness={0.05} roughness={0.42} />
       <meshStandardMaterial attach="material-1" color={side} metalness={0.1} roughness={0.5} />
@@ -1067,11 +1067,11 @@ function HeroPlacard() {
     return () => clearInterval(id);
   }, []);
   const narrow = typeof window !== "undefined" && window.innerWidth < 640;
-  const at: [number, number, number] = narrow ? [0.4, -1.7, 1.6] : [5.8, -0.6, 0];
+  const at: [number, number, number] = narrow ? [0.4, -1.55, 1.6] : [5.2, -0.6, 0];
   return (
     <Placard
       at={at}
-      scale={narrow ? 0.55 : 0.85}
+      scale={narrow ? 0.55 : 0.8}
       kick="// welcome to the neural verse"
       title={`> ${HERO_ROLES[i]}_`}
       lines={["I build AI that sees, learns and moves.", "Scroll to fly the solar system - drag to look around"]}
