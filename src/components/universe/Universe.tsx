@@ -1,6 +1,6 @@
 "use client";
 
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, createPortal, useFrame, useThree } from "@react-three/fiber";
 import { Text3D, useTexture } from "@react-three/drei";
 import { PODS, MILESTONES, ITEMS, SKILLS, LANGS } from "./content";
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -1191,11 +1191,15 @@ function MobileAnchor({ children }: { children: ReactNode }) {
  *  the view on narrow ones. */
 function InfoPlacard({ spot, kick, title, lines, foot }: { spot: [number, number, number]; kick: string; title: string; lines: string[]; foot?: string }) {
   const narrow = typeof window !== "undefined" && window.innerWidth < 640;
+  const scene = useThree((s) => s.scene);
   if (narrow) {
-    return (
+    // Portal out of the planet group: MobileAnchor sets world coordinates,
+    // so it must live at the scene root, not under a planet's transform.
+    return createPortal(
       <MobileAnchor>
         <Placard at={[0, 0, 0]} scale={0.62} kick={kick} title={title} lines={lines} foot={foot} />
-      </MobileAnchor>
+      </MobileAnchor>,
+      scene,
     );
   }
   return <Placard at={spot} kick={kick} title={title} lines={lines} foot={foot} />;
