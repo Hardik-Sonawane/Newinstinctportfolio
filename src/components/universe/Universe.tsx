@@ -608,7 +608,7 @@ function Scene({ tier }: { tier: number }) {
               the scene itself, beside its planet (never a screen overlay). */}
           {b.stop === 3 && active?.stop === 3 && PODS[active.sub] && (
             <Placard
-              at={placardSpot(b.r, b.stop)}
+              at={placardSpot(b.r, b.stop, positions[i].x)}
               kick={`// project ${active.sub + 1} / ${PODS.length} · ${PODS[active.sub].tag}`}
               title={PODS[active.sub].title}
               lines={[PODS[active.sub].bullets[0], PODS[active.sub].stack.join(" · ")]}
@@ -617,7 +617,7 @@ function Scene({ tier }: { tier: number }) {
           )}
           {b.stop === 4 && active?.stop === 4 && MILESTONES[active.sub] && (
             <Placard
-              at={placardSpot(b.r, b.stop)}
+              at={placardSpot(b.r, b.stop, positions[i].x)}
               kick={`// ${MILESTONES[active.sub].when}`}
               title={MILESTONES[active.sub].title}
               lines={[MILESTONES[active.sub].place, MILESTONES[active.sub].note]}
@@ -625,7 +625,7 @@ function Scene({ tier }: { tier: number }) {
           )}
           {b.stop === 5 && active?.stop === 5 && ITEMS[active.sub] && (
             <Placard
-              at={placardSpot(b.r, b.stop)}
+              at={placardSpot(b.r, b.stop, positions[i].x)}
               kick={`// ${ITEMS[active.sub].group}`}
               title={ITEMS[active.sub].title}
               lines={[ITEMS[active.sub].by]}
@@ -633,7 +633,7 @@ function Scene({ tier }: { tier: number }) {
           )}
           {b.stop === 1 && active?.stop === 1 && (
             <Placard
-              at={placardSpot(b.r, b.stop)}
+              at={placardSpot(b.r, b.stop, positions[i].x)}
               kick="// Neptune · About"
               title="Hardik Sonawane"
               lines={[
@@ -651,7 +651,7 @@ function Scene({ tier }: { tier: number }) {
         <Label kick="// 06 · The Sun" title="Contact" position={[0, SUN_R + 2.6, 0]} scale={1.2} />
         {active?.stop === 6 && (
           <Placard
-            at={placardSpot(SUN_R, 1)}
+            at={placardSpot(SUN_R, 1, 0)}
             kick="// open a channel"
             title="The Sun answers every frequency"
             lines={["Internships and junior roles in AI/ML, Computer Vision and Data Science."]}
@@ -788,9 +788,10 @@ function Placard({ at, kick, title, lines, foot = "" }: { at: [number, number, n
   );
 }
 
-/** Placard anchor: beside the planet on wide screens, below it on narrow. */
-function placardSpot(r: number, stop: number): [number, number, number] {
-  if (typeof window !== "undefined" && window.innerWidth < 640) return [0, -(r + 3.1), 0];
+/** Placard anchor: beside the planet on wide screens; on narrow screens
+ *  below it, pulled toward the camera path so it stays inside the frame. */
+function placardSpot(r: number, stop: number, worldX = 0): [number, number, number] {
+  if (typeof window !== "undefined" && window.innerWidth < 640) return [-worldX * 0.62, -(r + 3.0), 1.2];
   return [(stop % 2 === 1 ? 1 : -1) * (r + 3.8), 0.8, 0];
 }
 
