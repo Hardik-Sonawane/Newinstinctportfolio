@@ -10,6 +10,8 @@ import { useEffect, useRef, useState } from "react";
 import PerfHud from "./PerfHud";
 import { isCoarse } from "../hooks";
 
+// p runs -1..n: 0..n-1 is the journey; the extra unit past each end is the
+// deep-space overview (step 4).
 export const flight = { y: 0, p: 0, n: 7 };
 
 /** Free-look state: drag/gyro camera offsets on top of the scroll spline. */
@@ -34,7 +36,7 @@ export default function FlightStage() {
       if (el) {
         const total = el.offsetHeight - window.innerHeight;
         const y = clamp(window.scrollY / Math.max(1, total), 0, 1);
-        flight.y = y * (flight.n - 1);
+        flight.y = y * (flight.n + 1) - 1;
         // light smoothing here; the scene adds its own damping on top
         flight.p += (flight.y - flight.p) * 0.18;
         // React only re-renders while the hero fade can still change.
@@ -43,12 +45,32 @@ export default function FlightStage() {
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    // Fresh load starts at the hero (one stretch up from the top of the
+    // track); the stretch above it is the deep-space overview.
+    const el = trackRef.current;
+    if (el && window.scrollY < 2 && !window.location.hash) {
+      window.scrollTo(0, (el.offsetHeight - window.innerHeight) / (flight.n + 1));
+    }
+    // The avatar's "#top" should mean the first page (the hero), not the
+    // overview stretch above it.
+    const topLink = document.querySelector('a[href="#top"]');
+    const onTop = (e: Event) => {
+      e.preventDefault();
+      const el2 = trackRef.current;
+      if (el2) window.scrollTo({ top: (el2.offsetHeight - window.innerHeight) / (flight.n + 1), behavior: "smooth" });
+    };
+    topLink?.addEventListener("click", onTop);
+    return () => {
+      cancelAnimationFrame(raf);
+      topLink?.removeEventListener("click", onTop);
+    };
   }, []);
 
   return (
     <>
-      <div ref={trackRef} aria-hidden="true" style={{ height: `${(flight.n + 2) * 100}vh` }} />
+      {/* +5 not +2: two extra 100vh stretches, one past each end, are the
+          deep-space exits; per-pixel flight speed stays as before. */}
+      <div ref={trackRef} aria-hidden="true" style={{ height: `${(flight.n + 5) * 100}vh` }} />
       {/* The hero itself (name, photo, welcome) lives inside the universe;
           only the tap targets stay as DOM, pinned to the bottom. */}
       {s < 0.8 && (
