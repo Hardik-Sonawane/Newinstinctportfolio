@@ -1,10 +1,11 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Text3D, useTexture } from "@react-three/drei";
 import { PODS, MILESTONES, ITEMS, SKILLS, LANGS } from "./content";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
-import { tm, useThemeColors, blend } from "@/lib/themeColors";
+import { tm, isLight, useThemeColors, blend } from "@/lib/themeColors";
 import { useLowPower, dprMax, isCoarse } from "../hooks";
 import AdaptiveQuality from "../FrameLimiter";
 import { flight, lookRig } from "./FlightStage";
@@ -388,6 +389,7 @@ function Scene({ tier }: { tier: number }) {
   const planetRefs = useRef<(THREE.Group | null)[]>([]);
   const moonRefs = useRef<(THREE.Group | null)[]>([]);
   const sunRef = useRef<THREE.Group | null>(null);
+  const heroRef = useRef<THREE.Group | null>(null);
   const spinRefs = useRef<(THREE.Group | null)[]>([]);
   const [active, setActive] = useState<{ stop: number; sub: number } | null>(null);
 
@@ -545,6 +547,8 @@ function Scene({ tier }: { tier: number }) {
       if (g) g.rotation.y = t * (0.05 + i * 0.013);
     }
     if (sunRef.current) sunRef.current.visible = SUN_POS.z - cz < 14 && cz - SUN_POS.z < 118;
+    // The hero lives at the journey start; hide it once flown well past.
+    if (heroRef.current) heroRef.current.visible = cz > HERO_POS.z - 30;
     for (let i = 0; i < beltRefs.current.length; i++) {
       const m = beltRefs.current[i];
       if (m) m.visible = beltChunks[i].length > 0 && cz - beltChunks[i][0].zMax < 118;
@@ -755,6 +759,11 @@ function Scene({ tier }: { tier: number }) {
         </mesh>
       </group>
 
+      {/* The journey opens here: the hero, in the world. */}
+      <group ref={(el) => { heroRef.current = el; }}>
+        <HeroWorld />
+      </group>
+
       <PerfSampler tier={tier} />
     </>
   );
@@ -856,7 +865,7 @@ function placardTex(kick: string, title: string, lines: string[], foot: string) 
 }
 
 /** A placard plane floating beside its planet; part of the 3D world. */
-function Placard({ at, kick, title, lines, foot = "" }: { at: [number, number, number]; kick: string; title: string; lines: string[]; foot?: string }) {
+function Placard({ at, kick, title, lines, foot = "", scale = 1 }: { at: [number, number, number]; kick: string; title: string; lines: string[]; foot?: string; scale?: number }) {
   const t = useMemo(
     () => placardTex(kick, title, lines, foot),
     // tm() values in the deps redraw the texture when the theme changes
@@ -865,7 +874,7 @@ function Placard({ at, kick, title, lines, foot = "" }: { at: [number, number, n
   );
   useEffect(() => () => t.dispose(), [t]);
   return (
-    <mesh position={at}>
+    <mesh position={at} scale={scale}>
       <planeGeometry args={[5.4, 3.04]} />
       <meshBasicMaterial map={t} transparent depthWrite={false} />
     </mesh>
@@ -910,6 +919,174 @@ function RingStones({ tex, count, radius, tilt }: { tex: THREE.BufferGeometry; c
     <instancedMesh ref={ref} args={[tex, undefined, stones.length]} rotation={[tilt * 0.6, 0, tilt * 0.4]}>
       <meshBasicMaterial color="#a49cae" />
     </instancedMesh>
+  );
+}
+
+/* ---------- The hero, inside the world (step 1B) ---------- */
+/** Where the opening name floats: on the camera's initial view axis. */
+const HERO_POS = new THREE.Vector3(-1.7, -0.35, 5);
+const HERO_FONT = "/fonts/droid_sans_bold.typeface.json";
+const HERO_ROLES = ["AI/ML Engineer", "Deep Learning Engineer", "Computer Vision Engineer"];
+
+/** One extruded line of the hero name, theme tinted like the old Name3D. */
+function HeroLine({ txt }: { txt: string }) {
+  const light = isLight();
+  const face = light ? tm("#a35cff") : tm("#c79bff");
+  const side = light ? tm("#7c3aed") : tm("#a35cff");
+  return (
+    <Text3D font={HERO_FONT} size={1} height={0.16} curveSegments={9} bevelEnabled bevelSize={0.008} bevelThickness={0.015} bevelSegments={2} letterSpacing={0.04}>
+      {txt}
+      <meshStandardMaterial attach="material-0" color={face} emissive={face} emissiveIntensity={0.22} metalness={0.05} roughness={0.42} />
+      <meshStandardMaterial attach="material-1" color={side} metalness={0.1} roughness={0.5} />
+    </Text3D>
+  );
+}
+
+/** The name as real lettering in space. Rendered twice, back to back, so it
+ *  still reads correctly when you look back at it after flying past. */
+function HeroName() {
+  useThemeColors();
+  const spin = useRef<THREE.Group>(null);
+  const fit = useRef<THREE.Group>(null);
+  const lineRefs = useRef<(THREE.Group | null)[]>([]);
+  const frontRefs = useRef<(THREE.Group | null)[]>([]);
+  const backRefs = useRef<(THREE.Group | null)[]>([]);
+  const { viewport } = useThree();
+  const frames = useRef(0);
+  const lines = ["HARDIK", "SONAWANE"];
+  const aspectKey = viewport.aspect.toFixed(2);
+  const lastKey = useRef("");
+  if (aspectKey !== lastKey.current) {
+    lastKey.current = aspectKey;
+    frames.current = 0;
+  }
+
+  useFrame((state) => {
+    const g = spin.current;
+    if (!g) return;
+    const f = fit.current;
+    // Centre each line and fit the lettering to the opening frame once the
+    // font geometry is measurable (first frames after the font loads).
+    if (f && frames.current < 90) {
+      frames.current++;
+      f.scale.setScalar(1);
+      g.updateMatrixWorld(true);
+      let ok = lineRefs.current.length === lines.length;
+      const gap = 1.35;
+      lineRefs.current.forEach((lg, i) => {
+        const fr = frontRefs.current[i];
+        const br = backRefs.current[i];
+        if (!lg || !fr || !br) { ok = false; return; }
+        fr.position.set(0, 0, 0);
+        br.position.set(0, 0, 0);
+        lg.position.set(0, 0, 0);
+        lg.updateMatrixWorld(true);
+        const fb = new THREE.Box3().setFromObject(fr);
+        if (fb.isEmpty()) { ok = false; return; }
+        const c = fb.getCenter(new THREE.Vector3());
+        fr.position.set(-c.x, -c.y, 0);
+        br.position.set(-c.x, -c.y, 0);
+        lg.position.set(0, (lines.length - 1) * gap * 0.5 - i * gap, 0);
+      });
+      f.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(f);
+      const w = box.max.x - box.min.x;
+      if (ok && w > 0.5) {
+        // Fit to the opening frame: 84% of the visible width at the hero's
+        // depth from the start camera (9.4 units, fov 55), capped on desktop.
+        const vpW = 2 * 9.4 * Math.tan((55 * Math.PI) / 360) * viewport.aspect;
+        f.scale.setScalar(Math.min(6.4, vpW * 0.84) / w);
+        frames.current = 90;
+      }
+    }
+    const t = state.clock.elapsedTime;
+    g.position.y = Math.sin(t * 0.7) * 0.08;
+    g.rotation.y = Math.sin(t * 0.23) * 0.05;
+    // Show only the copy facing the camera: front before you pass it, the
+    // rotated back copy once you have flown by and look back.
+    const front = state.camera.position.z > HERO_POS.z;
+    for (let i = 0; i < frontRefs.current.length; i++) {
+      const fr = frontRefs.current[i];
+      const br = backRefs.current[i];
+      if (fr) fr.visible = front;
+      if (br) br.visible = !front;
+    }
+  });
+
+  return (
+    <group ref={spin}>
+      <group ref={fit}>
+        {lines.map((txt, i) => (
+          <group key={txt} ref={(el) => { lineRefs.current[i] = el; }}>
+            <group ref={(el) => { frontRefs.current[i] = el; }}>
+              <HeroLine txt={txt} />
+            </group>
+            <group rotation={[0, Math.PI, 0]}>
+              <group ref={(el) => { backRefs.current[i] = el; }}>
+                <HeroLine txt={txt} />
+              </group>
+            </group>
+          </group>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/** His photo as a world object: a portrait disc above the name. */
+function HeroAvatar() {
+  const tex = useTexture("/1-profile.jpg");
+  useEffect(() => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    // Crop to the face, matching the old round avatar's framing.
+    tex.repeat.set(0.34, 0.34);
+    tex.offset.set(0.335, 0.52);
+    tex.needsUpdate = true;
+  }, [tex]);
+  return (
+    <group position={[0, 2.85, 0]}>
+      <mesh>
+        <circleGeometry args={[0.92, 48]} />
+        <meshBasicMaterial map={tex} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 0, -0.02]}>
+        <ringGeometry args={[0.95, 1.05, 48]} />
+        <meshBasicMaterial color={tm("#a35cff")} transparent opacity={0.85} side={THREE.DoubleSide} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Welcome placard beside the name; the role line cycles like the old typing. */
+function HeroPlacard() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setI((v) => (v + 1) % HERO_ROLES.length), 2400);
+    return () => clearInterval(id);
+  }, []);
+  const narrow = typeof window !== "undefined" && window.innerWidth < 640;
+  const at: [number, number, number] = narrow ? [1.7, -2.0, 1.6] : [5.8, -0.6, 0];
+  return (
+    <Placard
+      at={at}
+      scale={narrow ? 0.6 : 0.85}
+      kick="// welcome to the neural verse"
+      title={`> ${HERO_ROLES[i]}_`}
+      lines={["I build AI that sees, learns and moves.", "Scroll to fly the solar system - drag to look around"]}
+    />
+  );
+}
+
+/** The opening of the journey: name, photo and welcome, all in space. */
+function HeroWorld() {
+  return (
+    <group position={[HERO_POS.x, HERO_POS.y, HERO_POS.z]}>
+      <Suspense fallback={null}>
+        <HeroName />
+        <HeroAvatar />
+      </Suspense>
+      <HeroPlacard />
+    </group>
   );
 }
 
