@@ -561,6 +561,7 @@ function Scene({ tier }: { tier: number }) {
   const cam = useRef({ s: 0, lastS: 0, v: 0 });
   const look = useMemo(() => new THREE.Vector3(), []);
   const sunLook = useMemo(() => new THREE.Vector3(SUN_POS.x + 13, SUN_POS.y - 6, SUN_POS.z), []);
+  const sunGlowRef = useRef<THREE.Sprite | null>(null);
 
   useFrame((state, dt) => {
     dt = Math.min(dt, 0.05);
@@ -590,7 +591,8 @@ function Scene({ tier }: { tier: number }) {
     overview.k += (kT - overview.k) * Math.min(1, dt * 3.2);
     const k2 = overview.k * overview.k * (3 - 2 * overview.k);
     if (k2 > 0.001) {
-      ovPos.set(SUN_POS.x, SUN_POS.y + 42, SUN_POS.z + 105);
+      // Mostly top-down so the whole system fits a tall phone frame.
+      ovPos.set(SUN_POS.x, SUN_POS.y + 118, SUN_POS.z + 62);
       camera.position.lerp(ovPos, k2);
       look.lerp(SUN_POS, k2);
     }
@@ -648,6 +650,8 @@ function Scene({ tier }: { tier: number }) {
       }
     }
     if (sunRef.current) sunRef.current.visible = SUN_POS.z - cz < 14 + k2 * 1000 && cz - SUN_POS.z < 118 + k2 * 1000;
+    // From far out the corona would wash the Sun to a white ball; fade it.
+    if (sunGlowRef.current) (sunGlowRef.current.material as THREE.SpriteMaterial).opacity = 0.45 * (1 - k2 * 0.6);
     // The hero lives at the journey start; hide it once flown well past.
     if (heroRef.current) heroRef.current.visible = cz > HERO_POS.z - 30;
     for (let i = 0; i < beltRefs.current.length; i++) {
@@ -878,7 +882,7 @@ function Scene({ tier }: { tier: number }) {
           />
         )}
         <OrbitGuides />
-        <sprite renderOrder={-1} scale={[SUN_R * 5, SUN_R * 5, 1]} raycast={() => null}>
+        <sprite ref={sunGlowRef} renderOrder={-1} scale={[SUN_R * 5, SUN_R * 5, 1]} raycast={() => null}>
           <spriteMaterial map={tex.glow} color={tm("#ffc27a")} transparent opacity={0.45} blending={blend()} depthWrite={false} />
         </sprite>
         <mesh>
@@ -1288,24 +1292,36 @@ function InfoPlacard({ spot, kick, title, lines, foot }: { spot: [number, number
   return <Placard at={spot} kick={kick} title={title} lines={lines} foot={foot} />;
 }
 
-/** Thin orbit rings around the Sun, visible only in the deep-space overview. */
+/** Thin orbit rings around the Sun, visible only in the deep-space overview.
+ *  1px line loops: they never thin out with distance the way a mesh would. */
 function OrbitGuides() {
-  const refs = useRef<(THREE.Mesh | null)[]>([]);
-  const geos = useMemo(() => Object.values(ORBIT_R).map((r) => new THREE.RingGeometry(r - 0.07, r + 0.07, 128)), []);
+  const refs = useRef<(THREE.LineLoop | null)[]>([]);
+  const geos = useMemo(
+    () =>
+      Object.values(ORBIT_R).map((r) => {
+        const pts: THREE.Vector3[] = [];
+        for (let i = 0; i <= 128; i++) {
+          const a = (i / 128) * Math.PI * 2;
+          pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+        }
+        return new THREE.BufferGeometry().setFromPoints(pts);
+      }),
+    [],
+  );
   useEffect(() => () => geos.forEach((g) => g.dispose()), [geos]);
   useFrame(() => {
     refs.current.forEach((m) => {
       if (!m) return;
       m.visible = overview.k > 0.02;
-      (m.material as THREE.MeshBasicMaterial).opacity = overview.k * 0.35;
+      (m.material as THREE.LineBasicMaterial).opacity = overview.k * 0.5;
     });
   });
   return (
-    <group position={SUN_POS} rotation={[Math.PI / 2, 0, 0]}>
+    <group position={SUN_POS}>
       {geos.map((g, i) => (
-        <mesh key={i} geometry={g} ref={(el) => { refs.current[i] = el; }} raycast={() => null}>
-          <meshBasicMaterial color={tm("#8fa8d8")} transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} />
-        </mesh>
+        <lineLoop key={i} geometry={g} ref={(el) => { refs.current[i] = el; }} raycast={() => null}>
+          <lineBasicMaterial color={tm("#9fb8e8")} transparent opacity={0} depthWrite={false} />
+        </lineLoop>
       ))}
     </group>
   );
