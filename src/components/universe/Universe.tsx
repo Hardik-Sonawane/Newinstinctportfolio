@@ -1316,8 +1316,9 @@ function OrbitGuides() {
       (m.material as THREE.LineBasicMaterial).opacity = overview.k * 0.7;
     });
   });
+  // Rendered inside the Sun group, which is already at SUN_POS: origin here.
   return (
-    <group position={SUN_POS}>
+    <group>
       {geos.map((g, i) => (
         <lineLoop key={i} geometry={g} ref={(el) => { refs.current[i] = el; }} raycast={() => null}>
           <lineBasicMaterial color={tm("#c0d4f8")} transparent opacity={0} depthWrite={false} blending={blend()} />
