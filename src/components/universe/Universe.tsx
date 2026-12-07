@@ -327,6 +327,7 @@ function Scene({ tier }: { tier: number }) {
       lookRig.lx = e.clientX;
       lookRig.ly = e.clientY;
       lookRig.axis = e.pointerType === "mouse" ? "h" : null;
+      lookRig.lastMove = performance.now();
     };
     const move = (e: PointerEvent) => {
       if (!lookRig.dragging) return;
@@ -338,9 +339,11 @@ function Scene({ tier }: { tier: number }) {
         lookRig.axis = Math.abs(dx) >= Math.abs(dy) ? "h" : "v";
       }
       if (lookRig.axis !== "h") return;
-      const k = 0.0042;
+      // Controlled look: gentle sensitivity, pitch limited to about 60 deg.
+      const k = 0.0024;
       lookRig.tyaw -= dx * k;
-      lookRig.tpitch = THREE.MathUtils.clamp(lookRig.tpitch - dy * k * 0.8, -1.45, 1.45);
+      lookRig.tpitch = THREE.MathUtils.clamp(lookRig.tpitch - dy * k * 0.8, -1.05, 1.05);
+      lookRig.lastMove = performance.now();
     };
     const up = () => {
       lookRig.dragging = false;
@@ -516,7 +519,11 @@ function Scene({ tier }: { tier: number }) {
     if (lookRig.gyro && !lookRig.dragging && lookRig.a0 !== null && lookRig.b0 !== null) {
       const da = ((lookRig.alpha - lookRig.a0 + 540) % 360) - 180;
       lookRig.tyaw = -da * (Math.PI / 180);
-      lookRig.tpitch = THREE.MathUtils.clamp((lookRig.beta - lookRig.b0) * (Math.PI / 180) * 0.9, -1.45, 1.45);
+      lookRig.tpitch = THREE.MathUtils.clamp((lookRig.beta - lookRig.b0) * (Math.PI / 180) * 0.75, -1.05, 1.05);
+    }
+    if (!lookRig.dragging && !lookRig.gyro && performance.now() - lookRig.lastMove > 1400) {
+      lookRig.tyaw = THREE.MathUtils.damp(lookRig.tyaw, 0, 0.9, dt);
+      lookRig.tpitch = THREE.MathUtils.damp(lookRig.tpitch, 0, 0.9, dt);
     }
     lookRig.yaw = THREE.MathUtils.damp(lookRig.yaw, lookRig.tyaw, 10, dt);
     lookRig.pitch = THREE.MathUtils.damp(lookRig.pitch, lookRig.tpitch, 10, dt);
