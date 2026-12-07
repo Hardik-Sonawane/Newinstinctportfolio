@@ -16,7 +16,7 @@ export const flight = { y: 0, p: 0, n: 7 };
 /** Free-look state: drag/gyro camera offsets on top of the scroll spline. */
 export const lookRig = {
   yaw: 0, pitch: 0, tyaw: 0, tpitch: 0,
-  dragging: false, lx: 0, ly: 0, axis: null as null | "h" | "v",
+  dragging: false, lx: 0, ly: 0, axis: null as null | "h" | "v", lastMove: 0,
   gyro: false, a0: null as number | null, b0: null as number | null, alpha: 0, beta: 0,
 };
 
