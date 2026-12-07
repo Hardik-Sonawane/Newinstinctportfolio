@@ -7,7 +7,6 @@
  * (Universe.tsx), never as text floating in empty space.
  */
 import { useEffect, useRef, useState } from "react";
-import Hero from "../Hero";
 import PerfHud from "./PerfHud";
 import { isCoarse } from "../hooks";
 
@@ -50,12 +49,39 @@ export default function FlightStage() {
   return (
     <>
       <div ref={trackRef} aria-hidden="true" style={{ height: `${(flight.n + 2) * 100}vh` }} />
+      {/* The hero itself (name, photo, welcome) lives inside the universe;
+          only the tap targets stay as DOM, pinned to the bottom. */}
       {s < 0.8 && (
         <div
-          className="pointer-events-none fixed inset-0 z-10"
+          className="pointer-events-none fixed inset-0 z-10 flex flex-col items-center justify-end px-6 pb-10"
           style={{ opacity: clamp(1 - s / 0.7, 0, 1) }}
         >
-          <Hero />
+          <h1 className="sr-only">Hardik Sonawane</h1>
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-4">
+            <a
+              href="#projects"
+              className="rounded-full bg-cyan-400 px-7 py-3 text-sm font-semibold text-[color:var(--t-on)] shadow-[0_0_25px_rgb(var(--t-a1-rgb)/0.5)] transition hover:scale-105 hover:bg-cyan-300"
+            >
+              Explore projects
+            </a>
+            <a
+              href="#contact"
+              className="rounded-full border border-violet-400/60 bg-white/5 px-7 py-3 text-sm font-semibold text-violet-200 backdrop-blur transition hover:scale-105 hover:border-violet-300 hover:bg-violet-500/20"
+            >
+              Contact me
+            </a>
+            <a
+              href="/2-Hardik_Sonawane_Resume.pdf"
+              download="Hardik_Sonawane_Resume.pdf"
+              className="rounded-full border border-cyan-300/60 bg-cyan-400/10 px-7 py-3 text-sm font-semibold text-cyan-200 backdrop-blur transition hover:scale-105 hover:bg-cyan-400/25"
+            >
+              ↓ Download resume
+            </a>
+          </div>
+          <div className="mt-8 flex flex-col items-center gap-2 text-cyan-300/70 [@media(max-height:680px)]:hidden">
+            <span className="font-mono text-[11px] uppercase tracking-[0.35em]">Scroll to dive in</span>
+            <span className="h-10 w-px animate-pulse bg-gradient-to-b from-cyan-300 to-transparent" />
+          </div>
         </div>
       )}
       <PerfHud />
