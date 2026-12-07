@@ -457,6 +457,8 @@ function Scene({ tier }: { tier: number }) {
       const z = 16 - r() * 450;
       const a = r() * Math.PI * 2;
       const rad = 9 + r() * 12;
+      // Leave the opening shot clear: no rocks near the hero.
+      if (Math.abs(z - 5) < 30) continue;
       const zi = Math.min(2, Math.floor(((16 - z) / 450) * 3));
       chunks[zi].push({
         p: new THREE.Vector3(Math.cos(a) * rad, (r() - 0.5) * 14, z),
@@ -936,7 +938,7 @@ function HeroLine({ txt }: { txt: string }) {
   return (
     <Text3D font={HERO_FONT} size={1} height={0.16} curveSegments={9} bevelEnabled bevelSize={0.008} bevelThickness={0.015} bevelSegments={2} letterSpacing={0.04}>
       {txt}
-      <meshStandardMaterial attach="material-0" color={face} emissive={face} emissiveIntensity={0.22} metalness={0.05} roughness={0.42} />
+      <meshStandardMaterial attach="material-0" color={face} emissive={face} emissiveIntensity={0.45} metalness={0.05} roughness={0.42} />
       <meshStandardMaterial attach="material-1" color={side} metalness={0.1} roughness={0.5} />
     </Text3D>
   );
@@ -1040,7 +1042,7 @@ function HeroAvatar() {
     tex.colorSpace = THREE.SRGBColorSpace;
     // Crop to the face, matching the old round avatar's framing.
     tex.repeat.set(0.34, 0.34);
-    tex.offset.set(0.335, 0.52);
+    tex.offset.set(0.33, 0.64);
     tex.needsUpdate = true;
   }, [tex]);
   return (
@@ -1065,11 +1067,11 @@ function HeroPlacard() {
     return () => clearInterval(id);
   }, []);
   const narrow = typeof window !== "undefined" && window.innerWidth < 640;
-  const at: [number, number, number] = narrow ? [1.7, -2.0, 1.6] : [5.8, -0.6, 0];
+  const at: [number, number, number] = narrow ? [0.4, -1.7, 1.6] : [5.8, -0.6, 0];
   return (
     <Placard
       at={at}
-      scale={narrow ? 0.6 : 0.85}
+      scale={narrow ? 0.55 : 0.85}
       kick="// welcome to the neural verse"
       title={`> ${HERO_ROLES[i]}_`}
       lines={["I build AI that sees, learns and moves.", "Scroll to fly the solar system - drag to look around"]}
