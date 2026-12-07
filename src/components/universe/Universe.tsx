@@ -574,8 +574,8 @@ function Scene({ tier }: { tier: number }) {
       <fog attach="fog" args={[bg, 16, 100]} />
       <ambientLight intensity={0.55} />
 
-      <ambientLight intensity={0.32} />
-      <directionalLight position={[26, 16, 30]} intensity={1.5} />
+      <ambientLight intensity={0.3} />
+      <directionalLight position={[26, 16, 30]} intensity={1.05} />
       {starChunks.map((ch, i) => (
         <points key={i} geometry={ch.geo} ref={(el) => { starRefs.current[i] = el; }}>
           <pointsMaterial
