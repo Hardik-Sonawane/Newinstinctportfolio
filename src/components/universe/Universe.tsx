@@ -728,8 +728,8 @@ function Scene({ tier }: { tier: number }) {
           {/* World placard: the active item's details as a textured plane in
               the scene itself, beside its planet (never a screen overlay). */}
           {b.stop === 3 && active?.stop === 3 && crash.shownStop === 3 && PODS[active.sub] && (
-            <Placard
-              at={placardSpot(b.r, b.stop, positions[i].x)}
+            <InfoPlacard
+              spot={placardSpot(b.r, b.stop, positions[i].x)}
               kick={`// project ${active.sub + 1} / ${PODS.length} · ${PODS[active.sub].tag}`}
               title={PODS[active.sub].title}
               lines={[PODS[active.sub].bullets[0], PODS[active.sub].stack.join(" · ")]}
@@ -737,32 +737,32 @@ function Scene({ tier }: { tier: number }) {
             />
           )}
           {b.stop === 4 && active?.stop === 4 && crash.shownStop === 4 && MILESTONES[active.sub] && (
-            <Placard
-              at={placardSpot(b.r, b.stop, positions[i].x)}
+            <InfoPlacard
+              spot={placardSpot(b.r, b.stop, positions[i].x)}
               kick={`// ${MILESTONES[active.sub].when}`}
               title={MILESTONES[active.sub].title}
               lines={[MILESTONES[active.sub].place, MILESTONES[active.sub].note]}
             />
           )}
           {b.stop === 5 && active?.stop === 5 && crash.shownStop === 5 && ITEMS[active.sub] && (
-            <Placard
-              at={placardSpot(b.r, b.stop, positions[i].x)}
+            <InfoPlacard
+              spot={placardSpot(b.r, b.stop, positions[i].x)}
               kick={`// ${ITEMS[active.sub].group}`}
               title={ITEMS[active.sub].title}
               lines={[ITEMS[active.sub].by]}
             />
           )}
           {b.stop === 2 && active?.stop === 2 && crash.shownStop === 2 && (
-            <Placard
-              at={placardSpot(b.r, b.stop, positions[i].x)}
+            <InfoPlacard
+              spot={placardSpot(b.r, b.stop, positions[i].x)}
               kick="// 02 · Uranus · Skills"
               title="What I work with"
               lines={[SKILLS.join(" · ")]}
             />
           )}
           {b.stop === 1 && active?.stop === 1 && crash.shownStop === 1 && (
-            <Placard
-              at={placardSpot(b.r, b.stop, positions[i].x)}
+            <InfoPlacard
+              spot={placardSpot(b.r, b.stop, positions[i].x)}
               kick="// Neptune · About"
               title="Hardik Sonawane"
               lines={[
@@ -787,8 +787,8 @@ function Scene({ tier }: { tier: number }) {
       >
         <Label kick={`// 06 · The Sun${active?.stop === 6 && crash.shownStop !== 6 ? " · tap to open" : ""}`} title="Contact" position={[0, SUN_R + 2.6, 0]} scale={1.2} />
         {active?.stop === 6 && crash.shownStop === 6 && (
-          <Placard
-            at={placardSpot(SUN_R, 1, 0)}
+          <InfoPlacard
+            spot={placardSpot(SUN_R, 1, 0)}
             kick="// open a channel"
             title="The Sun answers every frequency"
             lines={["Internships and junior roles in AI/ML, Computer Vision and Data Science."]}
@@ -1157,6 +1157,48 @@ function HeroWorld() {
       <HeroPlacard />
     </group>
   );
+}
+
+/** On phones the info placard anchors below the view with a weighted, damped
+ *  follow, so it always lands fully inside the narrow frame. It still lives
+ *  in the world (WebGL), just carried by the camera instead of the planet. */
+function MobileAnchor({ children }: { children: ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  const init = useRef(false);
+  const dir = useMemo(() => new THREE.Vector3(), []);
+  const target = useMemo(() => new THREE.Vector3(), []);
+  useFrame((state, dt) => {
+    const m = g.current;
+    if (!m) return;
+    state.camera.getWorldDirection(dir);
+    target.copy(state.camera.position).addScaledVector(dir, 8);
+    target.y -= 2.6;
+    if (!init.current) {
+      init.current = true;
+      m.position.copy(target);
+      m.quaternion.copy(state.camera.quaternion);
+      return;
+    }
+    m.position.x = THREE.MathUtils.damp(m.position.x, target.x, 5, dt);
+    m.position.y = THREE.MathUtils.damp(m.position.y, target.y, 5, dt);
+    m.position.z = THREE.MathUtils.damp(m.position.z, target.z, 5, dt);
+    m.quaternion.slerp(state.camera.quaternion, 1 - Math.exp(-5 * dt));
+  });
+  return <group ref={g}>{children}</group>;
+}
+
+/** Section placards: beside the planet on wide screens; camera-carried below
+ *  the view on narrow ones. */
+function InfoPlacard({ spot, kick, title, lines, foot }: { spot: [number, number, number]; kick: string; title: string; lines: string[]; foot?: string }) {
+  const narrow = typeof window !== "undefined" && window.innerWidth < 640;
+  if (narrow) {
+    return (
+      <MobileAnchor>
+        <Placard at={[0, 0, 0]} scale={0.62} kick={kick} title={title} lines={lines} foot={foot} />
+      </MobileAnchor>
+    );
+  }
+  return <Placard at={spot} kick={kick} title={title} lines={lines} foot={foot} />;
 }
 
 /** The asteroid that answers a planet tap: breaks off the planet, flies into
