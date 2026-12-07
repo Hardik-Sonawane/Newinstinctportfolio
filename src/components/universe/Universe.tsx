@@ -31,6 +31,14 @@ const N = 7; // stops: 0 hero, 1..6 sections
 const SUN_R = 8;
 const SUN_POS = new THREE.Vector3(0, -0.5, 6 - (N - 1) * GAP - 60);
 
+/** Step 2: tap the active stop's planet and an asteroid breaks off it,
+ *  crashes into the screen (flash + shake), then the info pops in. */
+const crash = {
+  pending: false, t0: -1, stop: -1, shownStop: -1,
+  impacted: true, flashT: -1, shake: 0,
+  from: new THREE.Vector3(),
+};
+
 function rng(seed: number) {
   let s = seed >>> 0 || 1;
   return () => {
@@ -392,6 +400,17 @@ function Scene({ tier }: { tier: number }) {
   const heroRef = useRef<THREE.Group | null>(null);
   const spinRefs = useRef<(THREE.Group | null)[]>([]);
   const [active, setActive] = useState<{ stop: number; sub: number } | null>(null);
+  // Re-render when the crash state flips (placard visibility lives there).
+  const [, setCrashTick] = useState(0);
+  const triggerCrash = (stop: number, from: THREE.Vector3) => {
+    crash.pending = true;
+    crash.stop = stop;
+    crash.impacted = false;
+    crash.flashT = -1;
+    crash.shownStop = -1;
+    crash.from.copy(from);
+    setCrashTick((x) => x + 1);
+  };
 
   // Real surface maps, streamed for the planets near the active stop only.
   const [maps, setMaps] = useState<Record<string, THREE.Texture>>({});
@@ -534,6 +553,13 @@ function Scene({ tier }: { tier: number }) {
     camera.rotateY(lookRig.yaw);
     camera.rotateX(lookRig.pitch);
     camera.rotation.z += Math.sin(t * 0.17) * 0.03 + THREE.MathUtils.clamp(c.v * 0.9, -0.1, 0.1);
+    // Impact shake from a planet-tap crash.
+    if (crash.shake > 0.002) {
+      camera.position.x += (Math.sin(t * 91) + Math.sin(t * 47)) * 0.055 * crash.shake;
+      camera.position.y += (Math.sin(t * 83) + Math.sin(t * 59)) * 0.045 * crash.shake;
+      camera.rotation.z += Math.sin(t * 77) * 0.018 * crash.shake;
+      crash.shake *= Math.pow(0.05, dt);
+    }
 
     const cz = camera.position.z;
     for (let i = 0; i < BODIES.length; i++) {
@@ -617,7 +643,16 @@ function Scene({ tier }: { tier: number }) {
       ))}
 
       {BODIES.map((b, i) => (
-        <group key={b.name} ref={(el) => { planetRefs.current[i] = el; }}>
+        <group
+          key={b.name}
+          ref={(el) => { planetRefs.current[i] = el; }}
+          onClick={(e) => {
+            if (b.stop == null || e.delta > 8) return;
+            if (Math.abs(flight.p - b.stop) >= 0.5) return;
+            e.stopPropagation();
+            triggerCrash(b.stop, positions[i]);
+          }}
+        >
           <group scale={b.r} ref={(el) => { spinRefs.current[i] = el; }}>
             <mesh rotation={[0, 0, b.tilt]}>
               <sphereGeometry args={[1, tier === 0 ? 32 : 48, tier === 0 ? 22 : 32]} />
@@ -658,7 +693,7 @@ function Scene({ tier }: { tier: number }) {
           {b.ringStones != null && <RingStones tex={tex.rock} count={b.ringStones} radius={b.r * 2.1} tilt={b.tilt} />}
           {/* The section title sits ON the planet, not in empty space. */}
           {b.stop != null && SECTION[b.stop] && (
-            <Label kick={`// 0${b.stop} · ${b.name}`} title={SECTION[b.stop]} position={[0, b.r + 1.2, 0]} scale={0.55 + b.r * 0.2} />
+            <Label kick={`// 0${b.stop} · ${b.name}${active?.stop === b.stop && crash.shownStop !== b.stop ? " · tap to open" : ""}`} title={SECTION[b.stop]} position={[0, b.r + 1.2, 0]} scale={0.55 + b.r * 0.2} />
           )}
           {/* Uranus: skill names set into its ring, orbiting with it. */}
           {b.stop === 2 && (
@@ -692,7 +727,7 @@ function Scene({ tier }: { tier: number }) {
           )}
           {/* World placard: the active item's details as a textured plane in
               the scene itself, beside its planet (never a screen overlay). */}
-          {b.stop === 3 && active?.stop === 3 && PODS[active.sub] && (
+          {b.stop === 3 && active?.stop === 3 && crash.shownStop === 3 && PODS[active.sub] && (
             <Placard
               at={placardSpot(b.r, b.stop, positions[i].x)}
               kick={`// project ${active.sub + 1} / ${PODS.length} · ${PODS[active.sub].tag}`}
@@ -701,7 +736,7 @@ function Scene({ tier }: { tier: number }) {
               foot={[PODS[active.sub].github ? "github ↗" : "", PODS[active.sub].live ? "live ↗" : ""].filter(Boolean).join("     ")}
             />
           )}
-          {b.stop === 4 && active?.stop === 4 && MILESTONES[active.sub] && (
+          {b.stop === 4 && active?.stop === 4 && crash.shownStop === 4 && MILESTONES[active.sub] && (
             <Placard
               at={placardSpot(b.r, b.stop, positions[i].x)}
               kick={`// ${MILESTONES[active.sub].when}`}
@@ -709,7 +744,7 @@ function Scene({ tier }: { tier: number }) {
               lines={[MILESTONES[active.sub].place, MILESTONES[active.sub].note]}
             />
           )}
-          {b.stop === 5 && active?.stop === 5 && ITEMS[active.sub] && (
+          {b.stop === 5 && active?.stop === 5 && crash.shownStop === 5 && ITEMS[active.sub] && (
             <Placard
               at={placardSpot(b.r, b.stop, positions[i].x)}
               kick={`// ${ITEMS[active.sub].group}`}
@@ -717,7 +752,15 @@ function Scene({ tier }: { tier: number }) {
               lines={[ITEMS[active.sub].by]}
             />
           )}
-          {b.stop === 1 && active?.stop === 1 && (
+          {b.stop === 2 && active?.stop === 2 && crash.shownStop === 2 && (
+            <Placard
+              at={placardSpot(b.r, b.stop, positions[i].x)}
+              kick="// 02 · Uranus · Skills"
+              title="What I work with"
+              lines={[SKILLS.join(" · ")]}
+            />
+          )}
+          {b.stop === 1 && active?.stop === 1 && crash.shownStop === 1 && (
             <Placard
               at={placardSpot(b.r, b.stop, positions[i].x)}
               kick="// Neptune · About"
@@ -733,9 +776,17 @@ function Scene({ tier }: { tier: number }) {
       ))}
 
       {/* The Sun: warm core + soft corona, theme-tinted */}
-      <group position={SUN_POS} ref={sunRef}>
-        <Label kick="// 06 · The Sun" title="Contact" position={[0, SUN_R + 2.6, 0]} scale={1.2} />
-        {active?.stop === 6 && (
+      <group
+        position={SUN_POS}
+        ref={sunRef}
+        onClick={(e) => {
+          if (e.delta > 8 || Math.abs(flight.p - 6) >= 0.5) return;
+          e.stopPropagation();
+          triggerCrash(6, SUN_POS);
+        }}
+      >
+        <Label kick={`// 06 · The Sun${active?.stop === 6 && crash.shownStop !== 6 ? " · tap to open" : ""}`} title="Contact" position={[0, SUN_R + 2.6, 0]} scale={1.2} />
+        {active?.stop === 6 && crash.shownStop === 6 && (
           <Placard
             at={placardSpot(SUN_R, 1, 0)}
             kick="// open a channel"
@@ -744,7 +795,7 @@ function Scene({ tier }: { tier: number }) {
             foot="sonawanehardik080@gmail.com  ·  github.com/Hardik-Sonawane  ·  linkedin.com/in/hardik-so"
           />
         )}
-        <sprite renderOrder={-1} scale={[SUN_R * 5, SUN_R * 5, 1]}>
+        <sprite renderOrder={-1} scale={[SUN_R * 5, SUN_R * 5, 1]} raycast={() => null}>
           <spriteMaterial map={tex.glow} color={tm("#ffc27a")} transparent opacity={0.45} blending={blend()} depthWrite={false} />
         </sprite>
         <mesh>
@@ -765,6 +816,8 @@ function Scene({ tier }: { tier: number }) {
       <group ref={(el) => { heroRef.current = el; }}>
         <HeroWorld />
       </group>
+
+      <CrashRock geo={tex.rock} glow={tex.glow} onImpact={() => setCrashTick((x) => x + 1)} />
 
       <PerfSampler tier={tier} />
     </>
@@ -875,8 +928,22 @@ function Placard({ at, kick, title, lines, foot = "", scale = 1 }: { at: [number
     [kick, title, lines.join("|"), foot, tm("#030006"), tm("#f1e8ff"), tm("#b4c0d6"), tm("#a35cff")],
   );
   useEffect(() => () => t.dispose(), [t]);
+  const ref = useRef<THREE.Mesh>(null);
+  const popT0 = useRef(-1);
+  useFrame((state) => {
+    const m = ref.current;
+    if (!m) return;
+    if (popT0.current < 0) popT0.current = state.clock.elapsedTime;
+    const k = Math.min(1, (state.clock.elapsedTime - popT0.current) / 0.45);
+    if (k < 1) {
+      const e = 1 + 2.70158 * Math.pow(k - 1, 3) + 1.70158 * Math.pow(k - 1, 2);
+      m.scale.setScalar(scale * (0.5 + 0.5 * e));
+    } else {
+      m.scale.setScalar(scale);
+    }
+  });
   return (
-    <mesh position={at} scale={scale}>
+    <mesh ref={ref} position={at} scale={scale}>
       <planeGeometry args={[5.4, 3.04]} />
       <meshBasicMaterial map={t} transparent depthWrite={false} />
     </mesh>
@@ -1089,6 +1156,74 @@ function HeroWorld() {
       </Suspense>
       <HeroPlacard />
     </group>
+  );
+}
+
+/** The asteroid that answers a planet tap: breaks off the planet, flies into
+ *  the screen, flashes, shakes the camera; then the info placard pops in. */
+function CrashRock({ geo, glow, onImpact }: { geo: THREE.BufferGeometry; glow: THREE.Texture; onImpact: () => void }) {
+  const rock = useRef<THREE.Mesh>(null);
+  const flash = useRef<THREE.Sprite>(null);
+  const dir = useMemo(() => new THREE.Vector3(), []);
+  const target = useMemo(() => new THREE.Vector3(), []);
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    if (crash.pending) {
+      crash.pending = false;
+      crash.t0 = t;
+    }
+    const r = rock.current;
+    if (r) {
+      if (crash.t0 >= 0 && !crash.impacted) {
+        const k = Math.min(1, (t - crash.t0) / 0.7);
+        const e = k * k * (3 - 2 * k);
+        state.camera.getWorldDirection(dir);
+        target.copy(state.camera.position).addScaledVector(dir, 1.35);
+        r.position.lerpVectors(crash.from, target, e);
+        r.scale.setScalar(0.3 + e * 1.3);
+        r.rotation.x += 0.22;
+        r.rotation.y += 0.3;
+        r.visible = true;
+        if (k >= 1) {
+          crash.impacted = true;
+          crash.shake = 1;
+          crash.flashT = t;
+          crash.shownStop = crash.stop;
+          r.visible = false;
+          onImpact();
+        }
+      } else {
+        r.visible = false;
+      }
+    }
+    const sp = flash.current;
+    if (sp) {
+      if (crash.flashT >= 0) {
+        const ft = t - crash.flashT;
+        if (ft < 0.55) {
+          state.camera.getWorldDirection(dir);
+          sp.position.copy(state.camera.position).addScaledVector(dir, 1.2);
+          sp.scale.setScalar(2.5 + ft * 9);
+          (sp.material as THREE.SpriteMaterial).opacity = 0.85 * (1 - ft / 0.55);
+          sp.visible = true;
+        } else {
+          sp.visible = false;
+          crash.flashT = -1;
+        }
+      } else {
+        sp.visible = false;
+      }
+    }
+  });
+  return (
+    <>
+      <mesh ref={rock} geometry={geo} visible={false}>
+        <meshBasicMaterial color={tm("#c9b8e8")} />
+      </mesh>
+      <sprite ref={flash} visible={false}>
+        <spriteMaterial map={glow} color={tm("#d9c8ff")} transparent opacity={0} depthWrite={false} blending={blend()} fog={false} />
+      </sprite>
+    </>
   );
 }
 
