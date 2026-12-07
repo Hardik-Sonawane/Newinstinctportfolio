@@ -145,8 +145,8 @@ function ringTex(seed: number) {
   return canvasTex(256, 4, (g) => {
     const r = rng(seed);
     for (let x = 0; x < 256; x++) {
-      const gap = x > 118 && x < 132 ? 0.08 : 1;
-      const a = (0.25 + r() * 0.6) * gap * Math.min(1, x / 18) * Math.min(1, (256 - x) / 24);
+      const gap = (x > 118 && x < 132) || (x > 196 && x < 206) ? 0.06 : 1;
+      const a = (0.2 + r() * 0.72) * gap * Math.min(1, x / 18) * Math.min(1, (256 - x) / 24);
       g.fillStyle = `rgba(255,255,255,${a})`;
       g.fillRect(x, 0, 1, 4);
     }
@@ -187,21 +187,35 @@ function nebulaTex(seed: number) {
   });
 }
 
-/** Lumpy faceted rock from one displaced icosahedron. */
-function rockGeometry(detail = 2) {
+/** Lumpy faceted rock from one displaced icosahedron, with sun-side shading
+ *  baked into vertex colours: real-looking rock for zero per-frame cost. */
+function rockGeometry(detail = 2, seed = 7) {
   const geo = new THREE.IcosahedronGeometry(1, detail);
   const p = geo.attributes.position;
-  const r = rng(7);
+  const r = rng(seed);
   const lump = Array.from({ length: 24 }, () => [r() * 2 - 1, r() * 2 - 1, r() * 2 - 1, 0.1 + r() * 0.35] as const);
   const v = new THREE.Vector3();
+  const depth = new Float32Array(p.count);
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i).normalize();
     let d = 1;
     for (const [x, y, z, a] of lump) d += Math.max(0, v.x * x + v.y * y + v.z * z - 0.45) * a;
     v.multiplyScalar(d * (0.78 + 0.25 * Math.sin(v.x * 3 + v.y * 5)));
     p.setXYZ(i, v.x, v.y, v.z);
+    depth[i] = d;
   }
   geo.computeVertexNormals();
+  // Bake a one-sided sun shade (matching the key light) plus crevice
+  // darkening into vertex colours, so flat materials still read as 3D rock.
+  const nrm = geo.attributes.normal;
+  const L = new THREE.Vector3(34, 10, 22).normalize();
+  const col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const ndl = Math.max(0, nrm.getX(i) * L.x + nrm.getY(i) * L.y + nrm.getZ(i) * L.z);
+    const shade = (0.3 + 0.7 * Math.pow(ndl, 0.9)) * (0.72 + 0.28 * Math.min(1.15, depth[i]));
+    col[i * 3] = shade; col[i * 3 + 1] = shade; col[i * 3 + 2] = shade;
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
   return geo;
 }
 
@@ -390,7 +404,7 @@ function Scene({ tier }: { tier: number }) {
       rock: surface("rock", 15, texSize),
       earth: surface("earth", 16, texSize),
     };
-    return { surf, ring: ringTex(21), glow: glowTex(), neb: [nebulaTex(31), nebulaTex(32), nebulaTex(33), nebulaTex(34)], rock: rockGeometry(tier === 2 ? 2 : 1) };
+    return { surf, ring: ringTex(21), glow: glowTex(), neb: [nebulaTex(31), nebulaTex(32), nebulaTex(33), nebulaTex(34)], rock: rockGeometry(tier === 2 ? 2 : 1, 7), rock2: rockGeometry(tier === 2 ? 2 : 1, 23) };
   }, [texSize]);
 
   const positions = useMemo(() => BODIES.map((b, i) => bodyPos(b, i)), []);
@@ -430,7 +444,7 @@ function Scene({ tier }: { tier: number }) {
         .then((t) => {
           // Always keep the load: scrolling past a stop must not drop it.
           t.colorSpace = THREE.SRGBColorSpace;
-          t.anisotropy = 4;
+          t.anisotropy = 8;
           setMaps((m) => (m[n] ? m : { ...m, [n]: t }));
         })
         .catch(() => {
@@ -495,18 +509,26 @@ function Scene({ tier }: { tier: number }) {
     const tmp = new THREE.Object3D();
     const col = new THREE.Color();
     beltChunks.forEach((chunk, ci) => {
-      const m = beltRefs.current[ci];
-      if (!m) return;
+      // Alternate rocks between the two shapes, so no silhouette repeats.
+      const halves: (THREE.InstancedMesh | null)[] = [beltRefs.current[ci * 2], beltRefs.current[ci * 2 + 1]];
+      const ai = [0, 0];
       chunk.forEach((b, i) => {
+        const h = i % 2;
+        const m = halves[h];
+        if (!m) return;
         tmp.position.copy(b.p);
         tmp.rotation.copy(b.rot);
         tmp.scale.setScalar(b.s);
         tmp.updateMatrix();
-        m.setMatrixAt(i, tmp.matrix);
-        m.setColorAt(i, col.setScalar(b.shade));
+        m.setMatrixAt(ai[h], tmp.matrix);
+        m.setColorAt(ai[h], col.setScalar(b.shade));
+        ai[h]++;
       });
-      m.instanceMatrix.needsUpdate = true;
-      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      halves.forEach((m) => {
+        if (!m) return;
+        m.instanceMatrix.needsUpdate = true;
+        if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      });
     });
   }, [beltChunks]);
 
@@ -579,7 +601,8 @@ function Scene({ tier }: { tier: number }) {
     if (heroRef.current) heroRef.current.visible = cz > HERO_POS.z - 30;
     for (let i = 0; i < beltRefs.current.length; i++) {
       const m = beltRefs.current[i];
-      if (m) m.visible = beltChunks[i].length > 0 && cz - beltChunks[i][0].zMax < 118;
+      const ch = beltChunks[i >> 1];
+      if (m && ch) m.visible = ch.length > 0 && cz - ch[0].zMax < 118;
     }
     for (let i = 0; i < starRefs.current.length; i++) {
       const p = starRefs.current[i];
@@ -611,10 +634,13 @@ function Scene({ tier }: { tier: number }) {
     <>
       <color attach="background" args={[bg]} />
       <fog attach="fog" args={[bg, 16, 100]} />
-      <ambientLight intensity={0.55} />
-
-      <ambientLight intensity={0.3} />
-      <directionalLight position={[26, 16, 30]} intensity={1.05} />
+      {/* One warm key from front-right-top: textured planets get a real
+          day/night terminator. One faint cool fill keeps the night side
+          readable. Flat (basic) materials ignore lights, so far planets
+          and theme-tinted UI objects are untouched. */}
+      <ambientLight intensity={0.22} />
+      <directionalLight position={[34, 10, 22]} intensity={2.4} color="#fff1de" />
+      <directionalLight position={[-20, -8, -16]} intensity={0.2} color="#9fb4ff" />
       {starChunks.map((ch, i) => (
         <points key={i} geometry={ch.geo} ref={(el) => { starRefs.current[i] = el; }}>
           <pointsMaterial
@@ -637,9 +663,14 @@ function Scene({ tier }: { tier: number }) {
       ))}
 
       {beltChunks.map((chunk, ci) => (
-        <instancedMesh key={ci} ref={(el) => { beltRefs.current[ci] = el; }} args={[tex.rock, undefined, chunk.length]}>
-          <meshBasicMaterial color={tm("#aab6cc")} />
-        </instancedMesh>
+        <group key={ci}>
+          <instancedMesh ref={(el) => { beltRefs.current[ci * 2] = el; }} args={[tex.rock, undefined, Math.ceil(chunk.length / 2)]}>
+            <meshBasicMaterial color={tm("#aab6cc")} vertexColors />
+          </instancedMesh>
+          <instancedMesh ref={(el) => { beltRefs.current[ci * 2 + 1] = el; }} args={[tex.rock2, undefined, Math.floor(chunk.length / 2)]}>
+            <meshBasicMaterial color={tm("#aab6cc")} vertexColors />
+          </instancedMesh>
+        </group>
       ))}
 
       {BODIES.map((b, i) => (
@@ -657,7 +688,7 @@ function Scene({ tier }: { tier: number }) {
             <mesh rotation={[0, 0, b.tilt]}>
               <sphereGeometry args={[1, tier === 0 ? 32 : 48, tier === 0 ? 22 : 32]} />
               {maps[b.name] ? (
-                <meshStandardMaterial map={maps[b.name]} roughness={0.95} metalness={0} />
+                <meshStandardMaterial map={maps[b.name]} bumpMap={b.kind === "rock" ? maps[b.name] : undefined} bumpScale={0.5} roughness={0.95} metalness={0} />
               ) : (
                 <meshBasicMaterial map={surfByKind[b.kind as Kind]} color={new THREE.Color(tm(b.token)).multiplyScalar(0.62)} />
               )}
@@ -716,7 +747,7 @@ function Scene({ tier }: { tier: number }) {
                 return (
                   <group key={m} position={[Math.cos(a) * orb, Math.sin(a * 2.3) * 0.5, Math.sin(a) * orb]}>
                     <mesh geometry={tex.rock} scale={ms}>
-                      <meshBasicMaterial color={new THREE.Color(tm("#c9a2ff")).multiplyScalar(0.38)} />
+                      <meshBasicMaterial color={new THREE.Color(tm("#c9a2ff")).multiplyScalar(0.38)} vertexColors />
                     </mesh>
                     {title && <Label kick="" title={title} position={[0, ms + 1.1, 0]} scale={0.34} />}
 
@@ -986,7 +1017,7 @@ function RingStones({ tex, count, radius, tilt }: { tex: THREE.BufferGeometry; c
   }, [stones]);
   return (
     <instancedMesh ref={ref} args={[tex, undefined, stones.length]} rotation={[tilt * 0.6, 0, tilt * 0.4]}>
-      <meshBasicMaterial color="#a49cae" />
+      <meshBasicMaterial color="#a49cae" vertexColors />
     </instancedMesh>
   );
 }
@@ -1264,7 +1295,7 @@ function CrashRock({ geo, glow, onImpact }: { geo: THREE.BufferGeometry; glow: T
   return (
     <>
       <mesh ref={rock} geometry={geo} visible={false}>
-        <meshBasicMaterial color={tm("#c9b8e8")} />
+        <meshBasicMaterial color={tm("#c9b8e8")} vertexColors />
       </mesh>
       <sprite ref={flash} visible={false}>
         <spriteMaterial map={glow} color={tm("#d9c8ff")} transparent opacity={0} depthWrite={false} blending={blend()} fog={false} />
