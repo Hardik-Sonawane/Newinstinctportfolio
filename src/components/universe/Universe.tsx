@@ -1313,14 +1313,14 @@ function OrbitGuides() {
     refs.current.forEach((m) => {
       if (!m) return;
       m.visible = overview.k > 0.02;
-      (m.material as THREE.LineBasicMaterial).opacity = overview.k * 0.5;
+      (m.material as THREE.LineBasicMaterial).opacity = overview.k * 0.7;
     });
   });
   return (
     <group position={SUN_POS}>
       {geos.map((g, i) => (
         <lineLoop key={i} geometry={g} ref={(el) => { refs.current[i] = el; }} raycast={() => null}>
-          <lineBasicMaterial color={tm("#9fb8e8")} transparent opacity={0} depthWrite={false} />
+          <lineBasicMaterial color={tm("#c0d4f8")} transparent opacity={0} depthWrite={false} blending={blend()} />
         </lineLoop>
       ))}
     </group>
