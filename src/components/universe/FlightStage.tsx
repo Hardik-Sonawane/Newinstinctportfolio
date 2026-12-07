@@ -9,14 +9,24 @@
 import { useEffect, useRef, useState } from "react";
 import Hero from "../Hero";
 import PerfHud from "./PerfHud";
+import { isCoarse } from "../hooks";
 
 export const flight = { y: 0, p: 0, n: 7 };
+
+/** Free-look state: drag/gyro camera offsets on top of the scroll spline. */
+export const lookRig = {
+  yaw: 0, pitch: 0, tyaw: 0, tpitch: 0,
+  dragging: false, lx: 0, ly: 0, axis: null as null | "h" | "v",
+  gyro: false, a0: null as number | null, b0: null as number | null, alpha: 0, beta: 0,
+};
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 export default function FlightStage() {
   const trackRef = useRef<HTMLDivElement>(null);
   const [s, setS] = useState(0);
+  const [gyro, setGyro] = useState(false);
+  const coarse = isCoarse();
 
   useEffect(() => {
     let raf = 0;
@@ -49,6 +59,41 @@ export default function FlightStage() {
         </div>
       )}
       <PerfHud />
+      {coarse && (
+        <button
+          type="button"
+          onClick={async () => {
+            if (gyro) {
+              lookRig.gyro = false;
+              setGyro(false);
+              return;
+            }
+            try {
+              const d = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
+              if (d.requestPermission) {
+                const r = await d.requestPermission();
+                if (r !== "granted") return;
+              }
+            } catch {
+              return;
+            }
+            lookRig.a0 = null;
+            lookRig.gyro = true;
+            setGyro(true);
+          }}
+          aria-pressed={gyro}
+          className="fixed left-3 z-30 rounded-full border px-3 py-2 font-mono text-[10px] tracking-widest"
+          style={{
+            bottom: 56,
+            borderColor: "color-mix(in oklab, var(--t-mute) 40%, transparent)",
+            color: gyro ? "var(--t-a1)" : "var(--t-mute)",
+            background: "color-mix(in oklab, var(--t-bg) 55%, transparent)",
+            backdropFilter: "blur(6px)",
+          }}
+        >
+          {gyro ? "MOTION LOOK ON" : "MOTION LOOK"}
+        </button>
+      )}
     </>
   );
 }
