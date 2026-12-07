@@ -39,6 +39,17 @@ const crash = {
   from: new THREE.Vector3(),
 };
 
+/** Step 4: scrolling past either end of the journey lifts the camera off the
+ *  path into deep space while the planets slide onto orbits around the Sun,
+ *  so the whole solar system is visible from outside. k: 0 = on the path,
+ *  1 = fully in the overview. */
+const overview = { k: 0 };
+
+/** Orbit radius per planet in the overview (solar order, compressed). */
+const ORBIT_R: Record<string, number> = {
+  Mercury: 16, Venus: 22, Earth: 28, Mars: 34, Jupiter: 44, Saturn: 54, Uranus: 64, Neptune: 74,
+};
+
 function rng(seed: number) {
   let s = seed >>> 0 || 1;
   return () => {
@@ -408,12 +419,23 @@ function Scene({ tier }: { tier: number }) {
   }, [texSize]);
 
   const positions = useMemo(() => BODIES.map((b, i) => bodyPos(b, i)), []);
+  const orbitPos = useMemo(
+    () =>
+      BODIES.map((b, i) => {
+        const r = ORBIT_R[b.name] ?? 40;
+        const a = i * 2.399963 + 0.7;
+        return new THREE.Vector3(SUN_POS.x + Math.cos(a) * r, SUN_POS.y + ((i % 3) - 1) * 2.2, SUN_POS.z + Math.sin(a) * r);
+      }),
+    [],
+  );
+  const ovPos = useMemo(() => new THREE.Vector3(), []);
   const planetRefs = useRef<(THREE.Group | null)[]>([]);
   const moonRefs = useRef<(THREE.Group | null)[]>([]);
   const sunRef = useRef<THREE.Group | null>(null);
   const heroRef = useRef<THREE.Group | null>(null);
   const spinRefs = useRef<(THREE.Group | null)[]>([]);
   const [active, setActive] = useState<{ stop: number; sub: number } | null>(null);
+  const [ovMode, setOvMode] = useState(false);
   // Re-render when the crash state flips (placard visibility lives there).
   const [, setCrashTick] = useState(0);
   const triggerCrash = (stop: number, from: THREE.Vector3) => {
@@ -431,9 +453,13 @@ function Scene({ tier }: { tier: number }) {
   const loadedRef = useRef<Record<string, boolean>>({});
   const activeStop = active?.stop ?? -1;
   useEffect(() => {
-    if (activeStop < 0) return;
+    if (activeStop < 0 && !ovMode) return;
     const wanted = BODIES.filter((b) => Math.abs((b.stop ?? b.prog ?? -9) - activeStop) <= 1.2).map((b) => b.name);
     if (activeStop >= 5) wanted.push("Sun");
+    if (ovMode) {
+      BODIES.forEach((b) => wanted.push(b.name));
+      wanted.push("Sun");
+    }
     let dead = false;
     for (const n of wanted) {
       const file = TEX_FILE[n];
@@ -454,7 +480,7 @@ function Scene({ tier }: { tier: number }) {
     return () => {
       dead = true;
     };
-  }, [activeStop]);
+  }, [activeStop, ovMode]);
   const nebRefs = useRef<(THREE.Sprite | null)[]>([]);
   const starRefs = useRef<(THREE.Object3D | null)[]>([]);
 
@@ -559,6 +585,25 @@ function Scene({ tier }: { tier: number }) {
     look.lerp(sunLook, THREE.MathUtils.smoothstep(u, 0.955, 1));
     look.x += px * 2.2;
     look.y += py * 1.4;
+    // Step 4: past either end, blend off the spline to the system overview.
+    const kT = THREE.MathUtils.clamp(Math.max(flight.p - (N - 1), -flight.p) / 0.55, 0, 1);
+    overview.k += (kT - overview.k) * Math.min(1, dt * 3.2);
+    const k2 = overview.k * overview.k * (3 - 2 * overview.k);
+    if (k2 > 0.001) {
+      ovPos.set(SUN_POS.x, SUN_POS.y + 42, SUN_POS.z + 105);
+      camera.position.lerp(ovPos, k2);
+      look.lerp(SUN_POS, k2);
+    }
+    // The fog follows the view: close mist on the journey, deep space outside.
+    const fog = state.scene.fog as THREE.Fog | null;
+    if (fog) {
+      fog.near = 16 + k2 * 220;
+      fog.far = 100 + k2 * 760;
+    }
+    setOvMode((prev) => {
+      const om = k2 > 0.5;
+      return prev === om ? prev : om;
+    });
     camera.lookAt(look);
     // Free-look offsets on top of the spline direction (drag and/or gyro).
     if (lookRig.gyro && !lookRig.dragging && lookRig.a0 !== null && lookRig.b0 !== null) {
@@ -587,26 +632,32 @@ function Scene({ tier }: { tier: number }) {
     for (let i = 0; i < BODIES.length; i++) {
       const g = planetRefs.current[i];
       if (!g) continue;
-      g.position.copy(positions[i]);
+      g.position.lerpVectors(positions[i], orbitPos[i], k2);
       const sp2 = spinRefs.current[i];
-      if (sp2) sp2.rotation.y = t * 0.05 + i;
-      g.visible = positions[i].z - cz < 6 && cz - positions[i].z < 112;
+      if (sp2) {
+        sp2.rotation.y = t * 0.05 + i;
+        sp2.scale.setScalar(BODIES[i].r * (1 + k2 * 1.5));
+      }
+      g.visible = g.position.z - cz < 6 + k2 * 1000 && cz - g.position.z < 112 + k2 * 1000;
     }
     for (let i = 0; i < moonRefs.current.length; i++) {
       const g = moonRefs.current[i];
-      if (g) g.rotation.y = t * (0.05 + i * 0.013);
+      if (g) {
+        g.rotation.y = t * (0.05 + i * 0.013);
+        g.visible = k2 < 0.5;
+      }
     }
-    if (sunRef.current) sunRef.current.visible = SUN_POS.z - cz < 14 && cz - SUN_POS.z < 118;
+    if (sunRef.current) sunRef.current.visible = SUN_POS.z - cz < 14 + k2 * 1000 && cz - SUN_POS.z < 118 + k2 * 1000;
     // The hero lives at the journey start; hide it once flown well past.
     if (heroRef.current) heroRef.current.visible = cz > HERO_POS.z - 30;
     for (let i = 0; i < beltRefs.current.length; i++) {
       const m = beltRefs.current[i];
       const ch = beltChunks[i >> 1];
-      if (m && ch) m.visible = ch.length > 0 && cz - ch[0].zMax < 118;
+      if (m && ch) m.visible = k2 < 0.4 && ch.length > 0 && cz - ch[0].zMax < 118;
     }
     for (let i = 0; i < starRefs.current.length; i++) {
       const p = starRefs.current[i];
-      if (p) p.visible = cz - starChunks[i].zMax < 115;
+      if (p) p.visible = cz - starChunks[i].zMax < 115 + k2 * 1000;
     }
     for (let i = 0; i < nebRefs.current.length; i++) {
       const sp = nebRefs.current[i];
@@ -721,9 +772,9 @@ function Scene({ tier }: { tier: number }) {
               </mesh>
             )}
           </group>
-          {b.ringStones != null && <RingStones tex={tex.rock} count={b.ringStones} radius={b.r * 2.1} tilt={b.tilt} />}
+          {b.ringStones != null && !ovMode && <RingStones tex={tex.rock} count={b.ringStones} radius={b.r * 2.1} tilt={b.tilt} />}
           {/* The section title sits ON the planet, not in empty space. */}
-          {b.stop != null && SECTION[b.stop] && (
+          {b.stop != null && SECTION[b.stop] && !ovMode && (
             <Label kick={`// 0${b.stop} · ${b.name}${active?.stop === b.stop && crash.shownStop !== b.stop ? " · tap to open" : ""}`} title={SECTION[b.stop]} position={[0, b.r + 1.2, 0]} scale={0.55 + b.r * 0.2} />
           )}
           {/* Uranus: skill names set into its ring, orbiting with it. */}
@@ -816,7 +867,7 @@ function Scene({ tier }: { tier: number }) {
           triggerCrash(6, SUN_POS);
         }}
       >
-        <Label kick={`// 06 · The Sun${active?.stop === 6 && crash.shownStop !== 6 ? " · tap to open" : ""}`} title="Contact" position={[0, SUN_R + 2.6, 0]} scale={1.2} />
+        {!ovMode && <Label kick={`// 06 · The Sun${active?.stop === 6 && crash.shownStop !== 6 ? " · tap to open" : ""}`} title="Contact" position={[0, SUN_R + 2.6, 0]} scale={1.2} />}
         {active?.stop === 6 && crash.shownStop === 6 && (
           <InfoPlacard
             spot={placardSpot(SUN_R, 1, 0)}
@@ -826,6 +877,7 @@ function Scene({ tier }: { tier: number }) {
             foot="sonawanehardik080@gmail.com  ·  github.com/Hardik-Sonawane  ·  linkedin.com/in/hardik-so"
           />
         )}
+        <OrbitGuides />
         <sprite renderOrder={-1} scale={[SUN_R * 5, SUN_R * 5, 1]} raycast={() => null}>
           <spriteMaterial map={tex.glow} color={tm("#ffc27a")} transparent opacity={0.45} blending={blend()} depthWrite={false} />
         </sprite>
@@ -1234,6 +1286,29 @@ function InfoPlacard({ spot, kick, title, lines, foot }: { spot: [number, number
     );
   }
   return <Placard at={spot} kick={kick} title={title} lines={lines} foot={foot} />;
+}
+
+/** Thin orbit rings around the Sun, visible only in the deep-space overview. */
+function OrbitGuides() {
+  const refs = useRef<(THREE.Mesh | null)[]>([]);
+  const geos = useMemo(() => Object.values(ORBIT_R).map((r) => new THREE.RingGeometry(r - 0.07, r + 0.07, 128)), []);
+  useEffect(() => () => geos.forEach((g) => g.dispose()), [geos]);
+  useFrame(() => {
+    refs.current.forEach((m) => {
+      if (!m) return;
+      m.visible = overview.k > 0.02;
+      (m.material as THREE.MeshBasicMaterial).opacity = overview.k * 0.35;
+    });
+  });
+  return (
+    <group position={SUN_POS} rotation={[Math.PI / 2, 0, 0]}>
+      {geos.map((g, i) => (
+        <mesh key={i} geometry={g} ref={(el) => { refs.current[i] = el; }} raycast={() => null}>
+          <meshBasicMaterial color={tm("#8fa8d8")} transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
+    </group>
+  );
 }
 
 /** The asteroid that answers a planet tap: breaks off the planet, flies into
