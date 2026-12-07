@@ -59,6 +59,15 @@ export default function FlightStage() {
         </div>
       )}
       <PerfHud />
+      <a
+        href="/CREDITS.md"
+        target="_blank"
+        rel="noreferrer"
+        className="fixed bottom-3 right-3 z-30 font-mono"
+        style={{ fontSize: 9, letterSpacing: "0.12em", color: "var(--t-mute)", opacity: 0.6 }}
+      >
+        planet textures: solarsystemscope (CC BY 4.0)
+      </a>
       {coarse && (
         <button
           type="button"
