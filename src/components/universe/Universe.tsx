@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { tm, useThemeColors, blend } from "@/lib/themeColors";
 import { useLowPower, dprMax, isCoarse } from "../hooks";
 import AdaptiveQuality from "../FrameLimiter";
-import { flight } from "./FlightStage";
+import { flight, lookRig } from "./FlightStage";
 
 /**
  * LAYERS 1 + 2: the universe and its content objects.
@@ -288,7 +288,60 @@ function Scene({ tier }: { tier: number }) {
   const beltCount = [70, 120, 200][tier];
   const nebCount = [0, 1, 2][tier];
   const curve = useFlightCurve();
-  const { camera } = useThree();
+  const { camera, gl } = useThree();
+
+  // Free-look input: horizontal drags (touch) or any mouse drag rotate the
+  // camera; vertical touch stays page scroll (touch-action: pan-y). Gyro,
+  // when enabled from FlightStage's MOTION LOOK button, sets the targets.
+  useEffect(() => {
+    const el = gl.domElement;
+    el.style.touchAction = "pan-y";
+    const down = (e: PointerEvent) => {
+      lookRig.dragging = true;
+      lookRig.lx = e.clientX;
+      lookRig.ly = e.clientY;
+      lookRig.axis = e.pointerType === "mouse" ? "h" : null;
+    };
+    const move = (e: PointerEvent) => {
+      if (!lookRig.dragging) return;
+      const dx = e.clientX - lookRig.lx;
+      const dy = e.clientY - lookRig.ly;
+      lookRig.lx = e.clientX;
+      lookRig.ly = e.clientY;
+      if (lookRig.axis === null && Math.abs(dx) + Math.abs(dy) > 6) {
+        lookRig.axis = Math.abs(dx) >= Math.abs(dy) ? "h" : "v";
+      }
+      if (lookRig.axis !== "h") return;
+      const k = 0.0042;
+      lookRig.tyaw -= dx * k;
+      lookRig.tpitch = THREE.MathUtils.clamp(lookRig.tpitch - dy * k * 0.8, -1.45, 1.45);
+    };
+    const up = () => {
+      lookRig.dragging = false;
+      lookRig.axis = null;
+    };
+    const ori = (e: DeviceOrientationEvent) => {
+      if (e.alpha === null || e.beta === null) return;
+      if (lookRig.gyro && lookRig.a0 === null) {
+        lookRig.a0 = e.alpha;
+        lookRig.b0 = e.beta;
+      }
+      lookRig.alpha = e.alpha;
+      lookRig.beta = e.beta;
+    };
+    el.addEventListener("pointerdown", down);
+    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    window.addEventListener("deviceorientation", ori);
+    return () => {
+      el.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      window.removeEventListener("deviceorientation", ori);
+    };
+  }, [gl]);
 
   const tex = useMemo(() => {
     const surf = {
@@ -403,6 +456,16 @@ function Scene({ tier }: { tier: number }) {
     look.x += px * 2.2;
     look.y += py * 1.4;
     camera.lookAt(look);
+    // Free-look offsets on top of the spline direction (drag and/or gyro).
+    if (lookRig.gyro && !lookRig.dragging && lookRig.a0 !== null && lookRig.b0 !== null) {
+      const da = ((lookRig.alpha - lookRig.a0 + 540) % 360) - 180;
+      lookRig.tyaw = -da * (Math.PI / 180);
+      lookRig.tpitch = THREE.MathUtils.clamp((lookRig.beta - lookRig.b0) * (Math.PI / 180) * 0.9, -1.45, 1.45);
+    }
+    lookRig.yaw = THREE.MathUtils.damp(lookRig.yaw, lookRig.tyaw, 10, dt);
+    lookRig.pitch = THREE.MathUtils.damp(lookRig.pitch, lookRig.tpitch, 10, dt);
+    camera.rotateY(lookRig.yaw);
+    camera.rotateX(lookRig.pitch);
     camera.rotation.z += Math.sin(t * 0.17) * 0.03 + THREE.MathUtils.clamp(c.v * 0.9, -0.1, 0.1);
 
     const cz = camera.position.z;
