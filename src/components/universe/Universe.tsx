@@ -374,7 +374,8 @@ function Scene({ tier }: { tier: number }) {
       }
       if (lookRig.axis !== "h") return;
       // Controlled look: gentle sensitivity, pitch limited to about 60 deg.
-      const k = 0.0024;
+      // 0.0015 rad/px: his phone feedback (Dec 8) said 0.0024 still felt fast.
+      const k = 0.0015;
       lookRig.tyaw -= dx * k;
       lookRig.tpitch = THREE.MathUtils.clamp(lookRig.tpitch - dy * k * 0.8, -1.05, 1.05);
       lookRig.lastMove = performance.now();
@@ -610,15 +611,16 @@ function Scene({ tier }: { tier: number }) {
     // Free-look offsets on top of the spline direction (drag and/or gyro).
     if (lookRig.gyro && !lookRig.dragging && lookRig.a0 !== null && lookRig.b0 !== null) {
       const da = ((lookRig.alpha - lookRig.a0 + 540) % 360) - 180;
-      lookRig.tyaw = -da * (Math.PI / 180);
-      lookRig.tpitch = THREE.MathUtils.clamp((lookRig.beta - lookRig.b0) * (Math.PI / 180) * 0.75, -1.05, 1.05);
+      // Slightly less than 1:1 with the phone so it feels calm, not twitchy.
+      lookRig.tyaw = -da * (Math.PI / 180) * 0.8;
+      lookRig.tpitch = THREE.MathUtils.clamp((lookRig.beta - lookRig.b0) * (Math.PI / 180) * 0.6, -1.05, 1.05);
     }
     if (!lookRig.dragging && !lookRig.gyro && performance.now() - lookRig.lastMove > 1400) {
       lookRig.tyaw = THREE.MathUtils.damp(lookRig.tyaw, 0, 0.9, dt);
       lookRig.tpitch = THREE.MathUtils.damp(lookRig.tpitch, 0, 0.9, dt);
     }
-    lookRig.yaw = THREE.MathUtils.damp(lookRig.yaw, lookRig.tyaw, 10, dt);
-    lookRig.pitch = THREE.MathUtils.damp(lookRig.pitch, lookRig.tpitch, 10, dt);
+    lookRig.yaw = THREE.MathUtils.damp(lookRig.yaw, lookRig.tyaw, 7, dt);
+    lookRig.pitch = THREE.MathUtils.damp(lookRig.pitch, lookRig.tpitch, 7, dt);
     camera.rotateY(lookRig.yaw);
     camera.rotateX(lookRig.pitch);
     camera.rotation.z += Math.sin(t * 0.17) * 0.03 + THREE.MathUtils.clamp(c.v * 0.9, -0.1, 0.1);
