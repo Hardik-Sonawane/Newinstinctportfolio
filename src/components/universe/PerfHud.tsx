@@ -25,7 +25,7 @@ export default function PerfHud() {
   }, []);
   if (!on) return null;
   return (
-    <div className="pointer-events-none fixed bottom-2 left-2 z-[95] rounded bg-black/70 px-2 py-1 font-mono text-[10px] text-lime-300">
+    <div className="hud-chip pointer-events-none fixed bottom-2 left-2 z-[95] rounded-md border px-2 py-1 font-mono text-[10px]">
       {txt}
     </div>
   );
