@@ -1310,7 +1310,10 @@ function placardTex(kick: string, title: string, lines: string[], foot: string) 
     g.fillStyle = tm("#f1e8ff");
     g.fillText(title, 40, 96);
     g.font = "400 29px system-ui, -apple-system, sans-serif";
-    g.fillStyle = tm("#b4c0d6");
+    // Body copy follows the text token, not the muted one: on the six light
+    // themes a muted grey panel plus muted grey text was too faint to read.
+    g.globalAlpha = 0.84;
+    g.fillStyle = tm("#f1e8ff");
     let y = 186;
     for (const line of lines) {
       for (const w of wrapLine(g, line, 930)) {
@@ -1320,6 +1323,7 @@ function placardTex(kick: string, title: string, lines: string[], foot: string) 
       }
       y += 12;
     }
+    g.globalAlpha = 1;
     if (foot) {
       g.globalAlpha = 0.35;
       g.fillStyle = tm("#a35cff");
