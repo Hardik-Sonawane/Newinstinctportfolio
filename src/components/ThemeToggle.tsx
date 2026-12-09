@@ -91,9 +91,10 @@ export default function ThemeToggle() {
           <div
             role="group"
             aria-label="Colour themes"
-            className="theme-menu absolute right-0 top-[calc(100%+14px)] z-[80] w-[min(92vw,360px)] rounded-2xl border border-cyan-400/30 bg-[color:var(--t-bg2)]/95 p-3 shadow-[0_24px_60px_rgb(0_0_0/0.45),0_0_40px_rgb(var(--t-a1-rgb)/0.25)] backdrop-blur-xl"
+            className="theme-menu tick-frame absolute right-0 top-[calc(100%+14px)] z-[80] w-[min(92vw,360px)] rounded-2xl border p-3.5 backdrop-blur-xl"
           >
-            <p className="px-1 pb-2 font-mono text-[10px] uppercase tracking-[0.25em] text-cyan-300">Choose a theme</p>
+            <p className="theme-kicker px-1 font-mono text-[10px] uppercase tracking-[0.28em]">Choose a theme</p>
+            <span aria-hidden="true" className="theme-rule mb-2.5 mt-2 block h-px w-full" />
             <ul className="grid grid-cols-2 gap-2 [perspective:900px]">
               {THEMES.map((t, i) => {
                 const on = t.id === theme;
@@ -103,9 +104,8 @@ export default function ThemeToggle() {
                       type="button"
                       aria-pressed={on}
                       onClick={() => choose(t.id)}
-                      className={`theme-card flex min-h-[48px] w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition ${
-                        on ? "border-cyan-400 bg-cyan-400/15" : "border-white/10 bg-white/5 hover:border-cyan-400/60"
-                      }`}
+                      data-on={on}
+                      className="theme-card flex min-h-[48px] w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition"
                     >
                       <span
                         aria-hidden="true"
@@ -115,8 +115,12 @@ export default function ThemeToggle() {
                           boxShadow: `0 6px 14px ${t.s[2]}66, inset 0 0 0 1px rgb(128 128 128 / 0.25)`,
                         }}
                       />
-                      <span className="min-w-0 flex-1 text-[12px] font-semibold leading-tight text-white">{t.name}</span>
-                      {on && <span aria-hidden="true" className="text-xs text-cyan-300">✓</span>}
+                      <span className="theme-name min-w-0 flex-1 text-[12px] font-semibold leading-tight">{t.name}</span>
+                      {on && (
+                        <span aria-hidden="true" className="theme-check text-[11px]">
+                          ✓
+                        </span>
+                      )}
                     </button>
                   </li>
                 );
