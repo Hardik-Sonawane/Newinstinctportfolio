@@ -1146,7 +1146,8 @@ function Scene({ tier }: { tier: number }) {
         {!ovMode && <Label kick={`// 06 · The Sun${active?.stop === 6 && crash.shownStop !== 6 ? " · tap to open" : ""}`} title="Contact" position={[0, SUN_R + 2.6, 0]} scale={1.2} />}
         {active?.stop === 6 && crash.shownStop === 6 && (
           <InfoPlacard
-            spot={placardSpot(SUN_R, 1, 0)}
+            spot={[16, 0.6, 1.5]}
+            scale={2.2}
             kick="// open a channel"
             title="The Sun answers every frequency"
             lines={["Internships and junior roles in AI/ML, Computer Vision and Data Science."]}
@@ -1601,7 +1602,7 @@ function MobileAnchor({ children }: { children: ReactNode }) {
 
 /** Section placards: beside the planet on wide screens; camera-carried below
  *  the view on narrow ones. */
-function InfoPlacard({ spot, kick, title, lines, foot }: { spot: [number, number, number]; kick: string; title: string; lines: string[]; foot?: string }) {
+function InfoPlacard({ spot, kick, title, lines, foot, scale = 1 }: { spot: [number, number, number]; kick: string; title: string; lines: string[]; foot?: string; scale?: number }) {
   const narrow = typeof window !== "undefined" && window.innerWidth < 640;
   const scene = useThree((s) => s.scene);
   if (narrow) {
@@ -1614,7 +1615,7 @@ function InfoPlacard({ spot, kick, title, lines, foot }: { spot: [number, number
       scene,
     );
   }
-  return <Placard at={spot} kick={kick} title={title} lines={lines} foot={foot} />;
+  return <Placard at={spot} scale={scale} kick={kick} title={title} lines={lines} foot={foot} />;
 }
 
 /** Thin orbit rings around the Sun, visible only in the deep-space overview.
