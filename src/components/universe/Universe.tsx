@@ -30,6 +30,8 @@ const GAP = 60;
 const N = 7; // stops: 0 hero, 1..6 sections
 const SUN_R = 8;
 const SUN_POS = new THREE.Vector3(0, -0.5, 6 - (N - 1) * GAP - 60);
+/** The one key light direction, shared by the lights and the haze shaders. */
+const LIGHT_DIR = new THREE.Vector3(34, 10, 22).normalize();
 
 /** Step 2: tap the active stop's planet and an asteroid breaks off it,
  *  crashes into the screen (flash + shake), then the info pops in. */
@@ -60,6 +62,36 @@ function rng(seed: number) {
   };
 }
 
+/** Smooth value noise on a wrapped grid: the base for cloud and surface detail. */
+function valueNoise(seed: number, grid: number) {
+  const r = rng(seed);
+  const g = new Float32Array(grid * grid);
+  for (let i = 0; i < g.length; i++) g[i] = r();
+  const at = (x: number, y: number) => g[(((y % grid) + grid) % grid) * grid + (((x % grid) + grid) % grid)];
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  return (u: number, v: number) => {
+    const x = u * grid, y = v * grid;
+    const x0 = Math.floor(x), y0 = Math.floor(y);
+    const fx = smooth(x - x0), fy = smooth(y - y0);
+    const a = at(x0, y0), b = at(x0 + 1, y0), c = at(x0, y0 + 1), d = at(x0 + 1, y0 + 1);
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+  };
+}
+
+/** Multi-octave noise, 0..1. */
+function fbm(seed: number, octaves = 4, grid = 5) {
+  const ns = Array.from({ length: octaves }, (_, o) => valueNoise(seed + o * 71, grid * Math.pow(2, o)));
+  return (u: number, v: number) => {
+    let s = 0, amp = 0.5, tot = 0;
+    for (let o = 0; o < octaves; o++) {
+      s += ns[o](u, v) * amp;
+      tot += amp;
+      amp *= 0.5;
+    }
+    return s / tot;
+  };
+}
+
 function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, repeatX = false) {
   const c = document.createElement("canvas");
   c.width = w;
@@ -81,41 +113,85 @@ function surface(kind: Kind, seed: number, size: number) {
     g.fillStyle = "#777";
     g.fillRect(0, 0, w, h);
     if (kind === "gas" || kind === "saturn" || kind === "ringed") {
+      // Latitude bands, then feathered edges and soft storms: real gas
+      // giants are streaky, not hard-striped.
       for (let y = 0; y < h; ) {
-        const hh = 2 + r() * (h / 13);
-        const v = 90 + r() * 140;
+        const hh = 1.5 + r() * (h / 15);
+        const v = 92 + r() * 140;
         g.fillStyle = `rgb(${v},${v},${v})`;
         g.fillRect(0, y, w, hh);
         y += hh;
       }
-      g.globalAlpha = 0.25;
-      for (let i = 0; i < 18; i++) {
-        g.fillStyle = r() > 0.5 ? "#fff" : "#000";
-        g.beginPath();
-        g.ellipse(r() * w, r() * h, 8 + r() * 30, 2 + r() * 6, 0, 0, 7);
-        g.fill();
-      }
-    } else if (kind === "earth") {
-      g.fillStyle = "#555";
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = "#c8c8c8";
-      for (let i = 0; i < 24; i++) {
-        g.globalAlpha = 0.9;
-        g.beginPath();
-        g.ellipse(r() * w, h * 0.15 + r() * h * 0.7, 8 + r() * 28, 6 + r() * 16, r() * 3, 0, 7);
-        g.fill();
-      }
-      g.globalAlpha = 0.5;
-      g.fillStyle = "#fff";
-      for (let i = 0; i < 30; i++) {
-        g.beginPath();
-        g.ellipse(r() * w, r() * h, 10 + r() * 32, 1 + r() * 3, 0, 0, 7);
-        g.fill();
+      g.globalAlpha = 0.3;
+      for (let i = 0; i < 70; i++) {
+        const yy = r() * h;
+        const gr = g.createLinearGradient(0, yy - 5, 0, yy + 5);
+        gr.addColorStop(0, "rgba(0,0,0,0)");
+        gr.addColorStop(0.5, r() > 0.5 ? "rgba(255,255,255,0.45)" : "rgba(0,0,0,0.45)");
+        gr.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = gr;
+        g.fillRect(0, yy - 5, w, 10);
       }
       g.globalAlpha = 1;
-      g.fillStyle = "#eee";
-      g.fillRect(0, 0, w, 7);
-      g.fillRect(0, h - 7, w, 7);
+      // Storm ovals: wide, soft, low contrast.
+      for (let i = 0; i < 9; i++) {
+        const x = r() * w, y = h * 0.22 + r() * h * 0.56;
+        const rx = 16 + r() * 46;
+        const gr = g.createRadialGradient(x, y, 0, x, y, rx);
+        gr.addColorStop(0, r() > 0.5 ? "rgba(255,255,255,0.38)" : "rgba(0,0,0,0.38)");
+        gr.addColorStop(1, "rgba(0,0,0,0)");
+        g.save();
+        g.translate(x, y);
+        g.scale(1, 0.3 + r() * 0.35);
+        g.translate(-x, -y);
+        g.fillStyle = gr;
+        g.beginPath();
+        g.arc(x, y, rx, 0, 7);
+        g.fill();
+        g.restore();
+      }
+    } else if (kind === "earth") {
+      // Ocean, then continents built from clustered blobs so they get
+      // coastlines and interior variation instead of reading as dots.
+      g.fillStyle = "#3a3f46";
+      g.fillRect(0, 0, w, h);
+      for (let c = 0; c < 7; c++) {
+        const cx = r() * w, cy = h * 0.18 + r() * h * 0.64;
+        const spread = 0.05 + r() * 0.09;
+        for (let b = 0; b < 10; b++) {
+          const v = 150 + r() * 70;
+          g.globalAlpha = 0.45 + r() * 0.4;
+          g.fillStyle = `rgb(${v},${v},${v})`;
+          g.beginPath();
+          g.ellipse(
+            cx + (r() - 0.5) * w * spread * 2,
+            cy + (r() - 0.5) * h * spread * 2,
+            w * (0.01 + r() * 0.045),
+            h * (0.02 + r() * 0.09),
+            r() * 3, 0, 7,
+          );
+          g.fill();
+        }
+      }
+      g.globalAlpha = 0.3;
+      g.fillStyle = "#fff";
+      for (let i = 0; i < 24; i++) {
+        g.beginPath();
+        g.ellipse(r() * w, h * 0.2 + r() * h * 0.6, w * 0.012, h * 0.03, r() * 3, 0, 7);
+        g.fill();
+      }
+      // Polar caps fade in instead of ending on a hard line.
+      g.globalAlpha = 1;
+      const north = g.createLinearGradient(0, 0, 0, h * 0.13);
+      north.addColorStop(0, "#f2f2f2");
+      north.addColorStop(1, "rgba(242,242,242,0)");
+      g.fillStyle = north;
+      g.fillRect(0, 0, w, h * 0.13);
+      const south = g.createLinearGradient(0, h, 0, h * 0.85);
+      south.addColorStop(0, "#f2f2f2");
+      south.addColorStop(1, "rgba(242,242,242,0)");
+      g.fillStyle = south;
+      g.fillRect(0, h * 0.85, w, h * 0.15);
     } else {
       for (let i = 0; i < 100; i++) {
         const v = 70 + r() * 120;
@@ -153,15 +229,53 @@ function surface(kind: Kind, seed: number, size: number) {
 }
 
 function ringTex(seed: number) {
-  return canvasTex(256, 4, (g) => {
+  return canvasTex(1024, 8, (g) => {
     const r = rng(seed);
-    for (let x = 0; x < 256; x++) {
-      const gap = (x > 118 && x < 132) || (x > 196 && x < 206) ? 0.06 : 1;
-      const a = (0.2 + r() * 0.72) * gap * Math.min(1, x / 18) * Math.min(1, (256 - x) / 24);
-      g.fillStyle = `rgba(255,255,255,${a})`;
-      g.fillRect(x, 0, 1, 4);
+    // Radial profile of a real ring system, inner (0) to outer (1): faint C
+    // ring, bright banded B ring, the dark Cassini division, the A ring with
+    // its thin Encke gap, then a soft outer fade.
+    const bands: [number, number, number][] = [
+      [0.0, 0.05, 0.0], [0.05, 0.19, 0.24], [0.19, 0.26, 0.44],
+      [0.26, 0.52, 0.95], [0.52, 0.55, 0.6], [0.55, 0.58, 0.28],
+      [0.58, 0.63, 0.05], [0.63, 0.72, 0.72], [0.72, 0.78, 0.5],
+      [0.78, 0.8, 0.14], [0.8, 0.86, 0.66], [0.86, 0.87, 0.08],
+      [0.87, 0.95, 0.56], [0.95, 1.0, 0.0],
+    ];
+    for (let x = 0; x < 1024; x++) {
+      const u = x / 1023;
+      let a = 0;
+      for (const [a0, a1, av] of bands) if (u >= a0 && u < a1) a = av;
+      // Thousands of thin ringlets, not a smooth disc.
+      a *= 0.76 + 0.24 * Math.sin(u * 330 + Math.sin(u * 87) * 2.2);
+      a *= 0.9 + r() * 0.2;
+      a = Math.max(0, Math.min(1, a));
+      g.fillStyle = `rgba(255,238,210,${a})`;
+      g.fillRect(x, 0, 1, 8);
     }
   });
+}
+
+/** Soft cloud sheet for Earth: fbm alpha with banded structure. */
+function cloudTex(size: number) {
+  const w = size, h = size / 2;
+  return canvasTex(w, h, (g) => {
+    const n = fbm(303, 5, 4);
+    const img = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const u = x / w, v = y / h;
+        const band = Math.sin(v * Math.PI * 5 + n(u * 1.3, v * 2.1) * 3.4) * 0.11;
+        const a = n(u * 2.4, v * 3.2) + band;
+        const k = Math.max(0, Math.min(1, (a - 0.5) / 0.36));
+        const i = (y * w + x) * 4;
+        img.data[i] = 255;
+        img.data[i + 1] = 255;
+        img.data[i + 2] = 255;
+        img.data[i + 3] = Math.round(k * k * 230);
+      }
+    }
+    g.putImageData(img, 0, 0);
+  }, true);
 }
 
 function glowTex() {
@@ -215,6 +329,31 @@ function rockGeometry(detail = 2, seed = 7) {
     p.setXYZ(i, v.x, v.y, v.z);
     depth[i] = d;
   }
+  // Craters: real rock reads as rock because of pits, not only lumps. Carve
+  // bowl dents with a small raised rim, then shade them in the vertex colours
+  // below, so the detail costs nothing per frame.
+  const craters = Array.from({ length: 10 }, () => ({
+    dir: new THREE.Vector3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize(),
+    rad: 0.12 + r() * 0.32,
+    deep: 0.1 + r() * 0.2,
+  }));
+  const pit = new Float32Array(p.count);
+  const q = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    q.fromBufferAttribute(p, i);
+    const len = q.length();
+    q.normalize();
+    let dent = 0;
+    for (const c of craters) {
+      const d = Math.acos(THREE.MathUtils.clamp(q.dot(c.dir), -1, 1));
+      if (d > c.rad * 1.45) continue;
+      const k = d / c.rad;
+      dent += k < 1 ? -c.deep * (1 - k * k) : c.deep * 0.3 * (1 - (k - 1) / 0.45);
+    }
+    q.multiplyScalar(len * (1 + dent));
+    p.setXYZ(i, q.x, q.y, q.z);
+    pit[i] = dent;
+  }
   geo.computeVertexNormals();
   // Bake a one-sided sun shade (matching the key light) plus crevice
   // darkening into vertex colours, so flat materials still read as 3D rock.
@@ -223,7 +362,8 @@ function rockGeometry(detail = 2, seed = 7) {
   const col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
     const ndl = Math.max(0, nrm.getX(i) * L.x + nrm.getY(i) * L.y + nrm.getZ(i) * L.z);
-    const shade = (0.3 + 0.7 * Math.pow(ndl, 0.9)) * (0.72 + 0.28 * Math.min(1.15, depth[i]));
+    const shade = Math.max(0.05, Math.min(1.3,
+      (0.3 + 0.7 * Math.pow(ndl, 0.9)) * (0.72 + 0.28 * Math.min(1.15, depth[i])) * (1 + pit[i] * 1.7)));
     col[i * 3] = shade; col[i * 3 + 1] = shade; col[i * 3 + 2] = shade;
   }
   geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
@@ -238,20 +378,27 @@ type Body = {
   r: number;
   tilt: number;
   ring?: boolean;
+  ringIn?: number;
+  ringOut?: number;
+  ringOpacity?: number;
+  ringTint?: string;
+  atmo?: number;
+  clouds?: boolean;
+  spin?: number;
   moons?: number;
   ringStones?: number;
   name: string;
 };
 
 const BODIES: Body[] = [
-  { stop: 1, kind: "ice", token: "#7c5cff", r: 1.7, tilt: 0.3, name: "Neptune" },
-  { stop: 2, kind: "ringed", token: "#a35cff", r: 1.55, tilt: 1.15, ring: true, name: "Uranus" },
-  { stop: 3, kind: "saturn", token: "#e879f9", r: 1.5, tilt: 0.45, ring: true, ringStones: 60, moons: 6, name: "Saturn" },
-  { stop: 4, kind: "gas", token: "#c45cff", r: 2.6, tilt: 0.1, moons: 7, name: "Jupiter" },
-  { stop: 5, kind: "rock", token: "#c79bff", r: 0.85, tilt: 0.35, moons: 7, name: "Mars" },
-  { prog: 5.45, kind: "earth", token: "#7c9cff", r: 0.95, tilt: 0.4, name: "Earth" },
-  { prog: 5.68, kind: "rock", token: "#e8c79f", r: 0.7, tilt: 0.2, name: "Venus" },
-  { prog: 5.86, kind: "rock", token: "#b8b0a8", r: 0.45, tilt: 0.1, name: "Mercury" },
+  { stop: 1, kind: "ice", token: "#7c5cff", r: 1.7, tilt: 0.3, atmo: 1.05, spin: 0.05, name: "Neptune" },
+  { stop: 2, kind: "ringed", token: "#a35cff", r: 1.55, tilt: 1.15, ring: true, ringIn: 1.62, ringOut: 2.08, ringOpacity: 0.3, ringTint: "#8f9bb3", atmo: 1.05, spin: 0.04, name: "Uranus" },
+  { stop: 3, kind: "saturn", token: "#e879f9", r: 1.5, tilt: 0.45, ring: true, ringIn: 1.4, ringOut: 2.5, atmo: 1.04, spin: 0.055, ringStones: 60, moons: 6, name: "Saturn" },
+  { stop: 4, kind: "gas", token: "#c45cff", r: 2.6, tilt: 0.1, atmo: 1.05, spin: 0.07, moons: 7, name: "Jupiter" },
+  { stop: 5, kind: "rock", token: "#c79bff", r: 0.85, tilt: 0.35, atmo: 1.02, spin: 0.05, moons: 7, name: "Mars" },
+  { prog: 5.45, kind: "earth", token: "#7c9cff", r: 0.95, tilt: 0.4, atmo: 1.06, clouds: true, spin: 0.06, name: "Earth" },
+  { prog: 5.68, kind: "rock", token: "#e8c79f", r: 0.7, tilt: 0.2, atmo: 1.09, spin: 0.02, name: "Venus" },
+  { prog: 5.86, kind: "rock", token: "#b8b0a8", r: 0.45, tilt: 0.1, spin: 0.02, name: "Mercury" },
 ];
 
 /** Real planet surface maps (Solar System Scope, CC BY 4.0, resized 1024x512).
@@ -263,22 +410,40 @@ const TEX_FILE: Record<string, string> = {
 };
 
 const ATMO_VERT = `
-varying vec3 vN;
-varying vec3 vP;
+varying vec3 vWN;
+varying vec3 vWP;
 void main() {
-  vN = normalize(normalMatrix * normal);
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  vP = mv.xyz;
-  gl_Position = projectionMatrix * mv;
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vWP = wp.xyz;
+  vWN = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
 
 const ATMO_FRAG = `
 uniform vec3 uColor;
-varying vec3 vN;
-varying vec3 vP;
+uniform vec3 uLight;
+varying vec3 vWN;
+varying vec3 vWP;
 void main() {
-  float f = pow(1.0 - abs(dot(normalize(vN), normalize(-vP))), 2.6);
-  gl_FragColor = vec4(uColor, f * 0.85);
+  vec3 N = normalize(vWN);
+  vec3 V = normalize(cameraPosition - vWP);
+  float rim = pow(1.0 - abs(dot(N, V)), 2.6);
+  float lit = max(0.0, dot(N, normalize(uLight)));
+  // Haze hugs the limb and is brightest on the day side: a real atmosphere
+  // instead of a uniform halo around the silhouette.
+  gl_FragColor = vec4(uColor * (0.5 + 0.7 * lit), rim * (0.16 + 0.95 * lit));
+}`;
+
+/** Sun limb: a thin additive ring right at the edge of the disc. */
+const LIMB_FRAG = `
+uniform vec3 uColor;
+uniform float uPower;
+varying vec3 vWN;
+varying vec3 vWP;
+void main() {
+  vec3 N = normalize(vWN);
+  vec3 V = normalize(cameraPosition - vWP);
+  gl_FragColor = vec4(uColor, pow(1.0 - abs(dot(N, V)), uPower));
 }`;
 
 /** Section title per stop (the Sun/contact is handled separately). */
@@ -416,7 +581,7 @@ function Scene({ tier }: { tier: number }) {
       rock: surface("rock", 15, texSize),
       earth: surface("earth", 16, texSize),
     };
-    return { surf, ring: ringTex(21), glow: glowTex(), neb: [nebulaTex(31), nebulaTex(32), nebulaTex(33), nebulaTex(34)], rock: rockGeometry(tier === 2 ? 2 : 1, 7), rock2: rockGeometry(tier === 2 ? 2 : 1, 23) };
+    return { surf, cloud: cloudTex(tier === 0 ? 128 : 256), ring: ringTex(21), glow: glowTex(), neb: [nebulaTex(31), nebulaTex(32), nebulaTex(33), nebulaTex(34)], rock: rockGeometry(tier === 2 ? 2 : 1, 7), rock2: rockGeometry(tier === 2 ? 2 : 1, 23) };
   }, [texSize]);
 
   const positions = useMemo(() => BODIES.map((b, i) => bodyPos(b, i)), []);
@@ -454,8 +619,11 @@ function Scene({ tier }: { tier: number }) {
   const loadedRef = useRef<Record<string, boolean>>({});
   const activeStop = active?.stop ?? -1;
   useEffect(() => {
-    if (activeStop < 0 && !ovMode) return;
-    const wanted = BODIES.filter((b) => Math.abs((b.stop ?? b.prog ?? -9) - activeStop) <= 1.2).map((b) => b.name);
+    if (activeStop < -1 && !ovMode) return;
+    // One stop of look-ahead: the real surface map is already decoded by the
+    // time the planet is close enough to read, instead of popping in late.
+    const near = activeStop < 0 ? 0 : activeStop;
+    const wanted = BODIES.filter((b) => Math.abs((b.stop ?? b.prog ?? -9) - near) <= 1.9).map((b) => b.name);
     if (activeStop >= 5) wanted.push("Sun");
     if (ovMode) {
       BODIES.forEach((b) => wanted.push(b.name));
@@ -508,6 +676,52 @@ function Scene({ tier }: { tier: number }) {
     const half = Math.ceil(starCount / 2);
     return [mk(half, 20), mk(starCount - half, -220)];
   }, [starCount]);
+
+  // A dense tilted band of faint stars. A uniform sprinkle is the main thing
+  // that makes a starfield read as fake; real skies have a galactic band.
+  const bandStars = useMemo(() => {
+    const n = [0, 320, 760][tier];
+    if (!n) return null;
+    const r = rng(7);
+    const pos = new Float32Array(n * 3);
+    const col = new Float32Array(n * 3);
+    const c = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      const z = 20 - r() * 470;
+      const x = (r() - 0.5) * 300;
+      // Concentrated around a tilted line across the sky, not a flat stripe.
+      const band = (r() + r() + r() + r() - 2) * 0.5;
+      pos[i * 3] = x;
+      pos[i * 3 + 1] = x * 0.26 + band * 26;
+      pos[i * 3 + 2] = z;
+      c.setHSL(0.55 + r() * 0.12, 0.22, 0.34 + r() * 0.4);
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    return g;
+  }, [tier]);
+
+  // A few bright foreground stars with real glow, so the sky has depth.
+  const brightStars = useMemo(() => {
+    const n = [40, 70, 120][tier];
+    const r = rng(77);
+    const pos = new Float32Array(n * 3);
+    const col = new Float32Array(n * 3);
+    const c = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      pos[i * 3] = (r() - 0.5) * 260;
+      pos[i * 3 + 1] = (r() - 0.5) * 170;
+      pos[i * 3 + 2] = 10 - r() * 430;
+      c.setHSL(0.58 + r() * 0.1, 0.16 + r() * 0.3, 0.75 + r() * 0.25);
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    return g;
+  }, [tier]);
 
   // Belt in 3 z-chunks so distant parts can be distance-culled (fog hides the cut).
   const beltChunks = useMemo(() => {
@@ -563,6 +777,9 @@ function Scene({ tier }: { tier: number }) {
   const look = useMemo(() => new THREE.Vector3(), []);
   const sunLook = useMemo(() => new THREE.Vector3(SUN_POS.x + 13, SUN_POS.y - 6, SUN_POS.z), []);
   const sunGlowRef = useRef<THREE.Sprite | null>(null);
+  const sunGlow2Ref = useRef<THREE.Sprite | null>(null);
+  const sunMeshRef = useRef<THREE.Mesh | null>(null);
+  const cloudRefs = useRef<(THREE.Mesh | null)[]>([]);
 
   useFrame((state, dt) => {
     dt = Math.min(dt, 0.05);
@@ -639,9 +856,11 @@ function Scene({ tier }: { tier: number }) {
       g.position.lerpVectors(positions[i], orbitPos[i], k2);
       const sp2 = spinRefs.current[i];
       if (sp2) {
-        sp2.rotation.y = t * 0.05 + i;
+        sp2.rotation.y = t * (BODIES[i].spin ?? 0.05) + i;
         sp2.scale.setScalar(BODIES[i].r * (1 + k2 * 1.5));
       }
+      const cl = cloudRefs.current[i];
+      if (cl) cl.rotation.y = t * 0.018;
       g.visible = g.position.z - cz < 6 + k2 * 1000 && cz - g.position.z < 112 + k2 * 1000;
     }
     for (let i = 0; i < moonRefs.current.length; i++) {
@@ -653,7 +872,11 @@ function Scene({ tier }: { tier: number }) {
     }
     if (sunRef.current) sunRef.current.visible = SUN_POS.z - cz < 14 + k2 * 1000 && cz - SUN_POS.z < 118 + k2 * 1000;
     // From far out the corona would wash the Sun to a white ball; fade it.
-    if (sunGlowRef.current) (sunGlowRef.current.material as THREE.SpriteMaterial).opacity = 0.45 * (1 - k2 * 0.6);
+    // Slow surface churn and a breathing corona.
+    if (sunMeshRef.current) sunMeshRef.current.rotation.y = t * 0.02;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 0.7);
+    if (sunGlowRef.current) (sunGlowRef.current.material as THREE.SpriteMaterial).opacity = (0.38 + pulse * 0.1) * (1 - k2 * 0.55);
+    if (sunGlow2Ref.current) (sunGlow2Ref.current.material as THREE.SpriteMaterial).opacity = (0.13 + pulse * 0.05) * (1 - k2 * 0.55);
     // The hero lives at the journey start; hide it once flown well past.
     if (heroRef.current) heroRef.current.visible = cz > HERO_POS.z - 30;
     for (let i = 0; i < beltRefs.current.length; i++) {
@@ -713,9 +936,24 @@ function Scene({ tier }: { tier: number }) {
         </points>
       ))}
 
+      {bandStars && (
+        <points geometry={bandStars} raycast={() => null}>
+          <pointsMaterial size={0.2} map={tex.glow} vertexColors transparent depthWrite={false} blending={blend()} sizeAttenuation fog={false} />
+        </points>
+      )}
+      <points geometry={brightStars} raycast={() => null}>
+        <pointsMaterial size={0.6} map={tex.glow} vertexColors transparent depthWrite={false} blending={blend()} sizeAttenuation fog={false} />
+      </points>
       {tex.neb.slice(0, nebCount).map((nt, i) => (
         <sprite key={i} ref={(el) => { nebRefs.current[i] = el; }} position={[i % 2 === 0 ? -26 : 24, (i % 3) * 8 - 6, -50 - i * 110]} scale={[60, 60, 1]}>
           <spriteMaterial map={nt} color={tm(i % 2 === 0 ? "#7c5cff" : "#c45cff")} transparent opacity={0.35} depthWrite={false} blending={blend()} fog={false} />
+        </sprite>
+      ))}
+
+      {/* Faint galactic haze behind the band stars: depth without a skybox. */}
+      {tier > 0 && [0, 1].map((i) => (
+        <sprite key={`mw${i}`} position={[i ? -40 : 50, i ? -30 : 40, i ? -330 : -150]} scale={[340, 110, 1]} raycast={() => null}>
+          <spriteMaterial map={tex.neb[i]} color={tm("#b4c0d6")} transparent opacity={0.13} rotation={i ? -0.42 : 0.36} depthWrite={false} blending={blend()} fog={false} />
         </sprite>
       ))}
 
@@ -750,31 +988,41 @@ function Scene({ tier }: { tier: number }) {
                 <meshBasicMaterial map={surfByKind[b.kind as Kind]} color={new THREE.Color(tm(b.token)).multiplyScalar(0.62)} />
               )}
             </mesh>
-            <mesh scale={1.16} key={`atmo-${tm(b.token)}`}>
-              <sphereGeometry args={[1, 24, 16]} />
-              <shaderMaterial
-                args={[{
-                  uniforms: { uColor: { value: new THREE.Color(tm(b.token)) } },
-                  vertexShader: ATMO_VERT,
-                  fragmentShader: ATMO_FRAG,
-                  transparent: true,
-                  blending: blend(),
-                  depthWrite: false,
-                  side: THREE.BackSide,
-                }]}
-              />
-            </mesh>
+            {b.clouds && (
+              <mesh ref={(el) => { cloudRefs.current[i] = el; }} scale={1.014} rotation={[0, 0, b.tilt]}>
+                <sphereGeometry args={[1, 40, 26]} />
+                <meshStandardMaterial map={tex.cloud} transparent opacity={0.95} roughness={1} metalness={0} depthWrite={false} />
+              </mesh>
+            )}
+            {b.atmo != null && (
+              <mesh scale={b.atmo} key={`atmo-${tm(b.token)}`}>
+                <sphereGeometry args={[1, 24, 16]} />
+                <shaderMaterial
+                  args={[{
+                    uniforms: { uColor: { value: new THREE.Color(tm(b.token)) }, uLight: { value: LIGHT_DIR } },
+                    vertexShader: ATMO_VERT,
+                    fragmentShader: ATMO_FRAG,
+                    transparent: true,
+                    blending: blend(),
+                    depthWrite: false,
+                    side: THREE.BackSide,
+                  }]}
+                />
+              </mesh>
+            )}
             {b.ring && (
               <mesh rotation={[Math.PI / 2 + b.tilt * 0.6, 0, b.tilt * 0.4]}>
-                <ringGeometry args={[1.45, 2.45, 72]} onUpdate={(g) => {
+                <ringGeometry args={[b.ringIn ?? 1.45, b.ringOut ?? 2.45, 128]} onUpdate={(g) => {
+                  const rin = b.ringIn ?? 1.45;
+                  const rout = b.ringOut ?? 2.45;
                   const pos = g.attributes.position as THREE.BufferAttribute;
                   const uv = g.attributes.uv as THREE.BufferAttribute;
                   for (let k = 0; k < pos.count; k++) {
                     const d = Math.hypot(pos.getX(k), pos.getY(k));
-                    uv.setXY(k, (d - 1.45) / 1.0, 0.5);
+                    uv.setXY(k, (d - rin) / (rout - rin), 0.5);
                   }
                 }} />
-                <meshBasicMaterial map={tex.ring} color={tm("#d9b8ff")} transparent side={THREE.DoubleSide} depthWrite={false} />
+                <meshBasicMaterial map={tex.ring} color={tm(b.ringTint ?? "#d9b8ff")} transparent opacity={b.ringOpacity ?? 1} side={THREE.DoubleSide} depthWrite={false} />
               </mesh>
             )}
           </group>
@@ -884,20 +1132,35 @@ function Scene({ tier }: { tier: number }) {
           />
         )}
         <OrbitGuides />
-        <sprite ref={sunGlowRef} renderOrder={-1} scale={[SUN_R * 5, SUN_R * 5, 1]} raycast={() => null}>
-          <spriteMaterial map={tex.glow} color={tm("#ffc27a")} transparent opacity={0.45} blending={blend()} depthWrite={false} />
+        {/* Corona: a wide faint shell plus a tighter warm one, then a bright
+            limb ring, which is what makes a star read as a star. */}
+        <sprite ref={sunGlow2Ref} renderOrder={-1} scale={[SUN_R * 9.5, SUN_R * 9.5, 1]} raycast={() => null}>
+          <spriteMaterial map={tex.glow} color={tm("#ff9d4d")} transparent opacity={0.16} blending={blend()} depthWrite={false} />
         </sprite>
-        <mesh>
-          <sphereGeometry args={[SUN_R, tier === 0 ? 32 : 48, tier === 0 ? 22 : 32]} />
+        <sprite ref={sunGlowRef} renderOrder={-1} scale={[SUN_R * 4.6, SUN_R * 4.6, 1]} raycast={() => null}>
+          <spriteMaterial map={tex.glow} color={tm("#ffc27a")} transparent opacity={0.42} blending={blend()} depthWrite={false} />
+        </sprite>
+        <mesh ref={sunMeshRef}>
+          <sphereGeometry args={[SUN_R, tier === 0 ? 40 : 64, tier === 0 ? 26 : 44]} />
           {maps.Sun ? (
-            <meshBasicMaterial map={maps.Sun} color={new THREE.Color(1.22, 1.08, 0.88)} toneMapped={false} />
+            <meshBasicMaterial map={maps.Sun} color={new THREE.Color(1.16, 1.04, 0.86)} toneMapped={false} />
           ) : (
             <meshBasicMaterial color={new THREE.Color(tm("#ff8f3c")).multiplyScalar(0.85)} toneMapped={false} />
           )}
         </mesh>
-        <mesh scale={0.62}>
-          <sphereGeometry args={[SUN_R, 32, 22]} />
-          <meshBasicMaterial color={new THREE.Color(tm("#fff3d0")).multiplyScalar(2.1)} toneMapped={false} />
+        <mesh scale={1.03}>
+          <sphereGeometry args={[SUN_R, 40, 26]} />
+          <shaderMaterial
+            args={[{
+              uniforms: { uColor: { value: new THREE.Color("#ffd9a0") }, uPower: { value: 2.4 } },
+              vertexShader: ATMO_VERT,
+              fragmentShader: LIMB_FRAG,
+              transparent: true,
+              blending: blend(),
+              depthWrite: false,
+              side: THREE.BackSide,
+            }]}
+          />
         </mesh>
       </group>
 
@@ -919,11 +1182,20 @@ function labelTex(kick: string, title: string) {
     g.clearRect(0, 0, 640, 160);
     g.textBaseline = "top";
     if (kick) {
-      g.font = "600 25px ui-monospace, SFMono-Regular, monospace";
+      // Letter-spaced mono kicker over a hairline rule: an instrument label
+      // that matches the rest of the HUD instead of loose small text.
+      g.font = "600 21px ui-monospace, SFMono-Regular, monospace";
       g.fillStyle = tm("#b4c0d6");
-      g.fillText(kick.toUpperCase(), 4, 6);
+      let x = 4;
+      for (const ch of kick.toUpperCase().slice(0, 44)) {
+        g.fillText(ch, x, 8);
+        x += g.measureText(ch).width + 2.4;
+      }
+      g.globalAlpha = 0.45;
+      g.fillRect(4, 40, Math.min(604, x - 4), 1);
+      g.globalAlpha = 1;
     }
-    let fs = 54;
+    let fs = 52;
     g.font = `800 ${fs}px system-ui, -apple-system, sans-serif`;
     while (g.measureText(title).width > 624 && fs > 26) {
       fs -= 4;
@@ -967,43 +1239,72 @@ function wrapLine(g: CanvasRenderingContext2D, text: string, max: number): strin
 function placardTex(kick: string, title: string, lines: string[], foot: string) {
   return canvasTex(1024, 576, (g) => {
     g.clearRect(0, 0, 1024, 576);
-    g.beginPath();
-    g.roundRect(6, 6, 1012, 564, 26);
-    g.globalAlpha = 0.78;
-    g.fillStyle = tm("#030006");
+    // Deep gradient panel, hairline border, bright corner ticks: reads as a
+    // precision instrument panel instead of a flat grey card.
+    const panel = () => {
+      g.beginPath();
+      g.roundRect(6, 6, 1012, 564, 24);
+    };
+    panel();
+    const fill = g.createLinearGradient(0, 0, 0, 576);
+    fill.addColorStop(0, tm("#090314"));
+    fill.addColorStop(1, tm("#030006"));
+    g.globalAlpha = 0.9;
+    g.fillStyle = fill;
     g.fill();
-    g.globalAlpha = 0.55;
+    g.globalAlpha = 0.34;
+    g.lineWidth = 2;
     g.strokeStyle = tm("#a35cff");
-    g.lineWidth = 3;
+    panel();
     g.stroke();
     g.globalAlpha = 1;
+    g.lineWidth = 4;
+    const corners: [number, number, number, number][] = [[34, 34, 1, 1], [990, 34, -1, 1], [34, 542, 1, -1], [990, 542, -1, -1]];
+    for (const [x, y, sx, sy] of corners) {
+      g.beginPath();
+      g.moveTo(x + sx * 44, y);
+      g.lineTo(x, y);
+      g.lineTo(x, y + sy * 44);
+      g.stroke();
+    }
     g.textBaseline = "top";
-    g.font = "600 26px ui-monospace, SFMono-Regular, monospace";
+    g.font = "600 24px ui-monospace, SFMono-Regular, monospace";
     g.fillStyle = tm("#a35cff");
-    g.fillText(kick.toUpperCase().slice(0, 72), 40, 36);
-    let fs = 58;
+    let kx = 40;
+    for (const ch of kick.toUpperCase().slice(0, 60)) {
+      g.fillText(ch, kx, 40);
+      kx += g.measureText(ch).width + 2.6;
+    }
+    g.globalAlpha = 0.4;
+    g.fillRect(40, 78, Math.min(760, kx - 40), 1);
+    g.globalAlpha = 1;
+    let fs = 56;
     g.font = `800 ${fs}px system-ui, -apple-system, sans-serif`;
-    while (g.measureText(title).width > 940 && fs > 30) {
+    while (g.measureText(title).width > 930 && fs > 30) {
       fs -= 4;
       g.font = `800 ${fs}px system-ui, -apple-system, sans-serif`;
     }
     g.fillStyle = tm("#f1e8ff");
-    g.fillText(title, 40, 84);
+    g.fillText(title, 40, 96);
     g.font = "400 29px system-ui, -apple-system, sans-serif";
     g.fillStyle = tm("#b4c0d6");
-    let y = 172;
+    let y = 186;
     for (const line of lines) {
-      for (const w of wrapLine(g, line, 944)) {
-        if (y > 460) break;
+      for (const w of wrapLine(g, line, 930)) {
+        if (y > 452) break;
         g.fillText(w, 40, y);
         y += 42;
       }
-      y += 10;
+      y += 12;
     }
     if (foot) {
-      g.font = "600 26px ui-monospace, SFMono-Regular, monospace";
+      g.globalAlpha = 0.35;
       g.fillStyle = tm("#a35cff");
-      g.fillText(foot.slice(0, 76), 40, 514);
+      g.fillRect(40, 498, 944, 1);
+      g.globalAlpha = 1;
+      g.font = "600 24px ui-monospace, SFMono-Regular, monospace";
+      g.fillStyle = tm("#a35cff");
+      g.fillText(foot.slice(0, 70), 40, 514);
     }
   });
 }
@@ -1014,7 +1315,7 @@ function Placard({ at, kick, title, lines, foot = "", scale = 1 }: { at: [number
     () => placardTex(kick, title, lines, foot),
     // tm() values in the deps redraw the texture when the theme changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [kick, title, lines.join("|"), foot, tm("#030006"), tm("#f1e8ff"), tm("#b4c0d6"), tm("#a35cff")],
+    [kick, title, lines.join("|"), foot, tm("#030006"), tm("#090314"), tm("#f1e8ff"), tm("#b4c0d6"), tm("#a35cff")],
   );
   useEffect(() => () => t.dispose(), [t]);
   const ref = useRef<THREE.Mesh>(null);
