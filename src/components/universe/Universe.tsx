@@ -255,6 +255,28 @@ function ringTex(seed: number) {
   });
 }
 
+/** Grainy surface for every rock: breaks up the flat faceted look without
+ *  adding a single draw call (one texture, shared by every rock material). */
+function rockTex() {
+  return canvasTex(256, 256, (g) => {
+    const n = fbm(511, 4, 8);
+    const rr = rng(3);
+    const img = g.createImageData(256, 256);
+    for (let y = 0; y < 256; y++) {
+      for (let x = 0; x < 256; x++) {
+        const v = 212 + (n(x / 256, y / 256) - 0.5) * 96 + (rr() - 0.5) * 26;
+        const i = (y * 256 + x) * 4;
+        const c = Math.max(60, Math.min(255, v));
+        img.data[i] = c;
+        img.data[i + 1] = c;
+        img.data[i + 2] = c;
+        img.data[i + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+  }, true);
+}
+
 /** Soft cloud sheet for Earth: fbm alpha with banded structure. */
 function cloudTex(size: number) {
   const w = size, h = size / 2;
@@ -393,7 +415,7 @@ type Body = {
 const BODIES: Body[] = [
   { stop: 1, kind: "ice", token: "#7c5cff", r: 1.7, tilt: 0.3, atmo: 1.05, spin: 0.05, name: "Neptune" },
   { stop: 2, kind: "ringed", token: "#a35cff", r: 1.55, tilt: 1.15, ring: true, ringIn: 1.62, ringOut: 2.08, ringOpacity: 0.3, ringTint: "#8f9bb3", atmo: 1.05, spin: 0.04, name: "Uranus" },
-  { stop: 3, kind: "saturn", token: "#e879f9", r: 1.5, tilt: 0.45, ring: true, ringIn: 1.4, ringOut: 2.5, atmo: 1.04, spin: 0.055, ringStones: 60, moons: 6, name: "Saturn" },
+  { stop: 3, kind: "saturn", token: "#e879f9", r: 1.5, tilt: 0.45, ring: true, ringIn: 1.4, ringOut: 2.5, ringTint: "#f4e8cd", atmo: 1.04, spin: 0.055, ringStones: 60, moons: 6, name: "Saturn" },
   { stop: 4, kind: "gas", token: "#c45cff", r: 2.6, tilt: 0.1, atmo: 1.05, spin: 0.07, moons: 7, name: "Jupiter" },
   { stop: 5, kind: "rock", token: "#c79bff", r: 0.85, tilt: 0.35, atmo: 1.02, spin: 0.05, moons: 7, name: "Mars" },
   { prog: 5.45, kind: "earth", token: "#7c9cff", r: 0.95, tilt: 0.4, atmo: 1.06, clouds: true, spin: 0.06, name: "Earth" },
@@ -581,7 +603,7 @@ function Scene({ tier }: { tier: number }) {
       rock: surface("rock", 15, texSize),
       earth: surface("earth", 16, texSize),
     };
-    return { surf, cloud: cloudTex(tier === 0 ? 128 : 256), ring: ringTex(21), glow: glowTex(), neb: [nebulaTex(31), nebulaTex(32), nebulaTex(33), nebulaTex(34)], rock: rockGeometry(tier === 2 ? 2 : 1, 7), rock2: rockGeometry(tier === 2 ? 2 : 1, 23) };
+    return { surf, cloud: cloudTex(tier === 0 ? 128 : 256), rockTex: rockTex(), ring: ringTex(21), glow: glowTex(), neb: [nebulaTex(31), nebulaTex(32), nebulaTex(33), nebulaTex(34)], rock: rockGeometry(tier === 2 ? 2 : 1, 7), rock2: rockGeometry(tier === 2 ? 2 : 1, 23) };
   }, [texSize]);
 
   const positions = useMemo(() => BODIES.map((b, i) => bodyPos(b, i)), []);
@@ -736,7 +758,7 @@ function Scene({ tier }: { tier: number }) {
       const zi = Math.min(2, Math.floor(((16 - z) / 450) * 3));
       chunks[zi].push({
         p: new THREE.Vector3(Math.cos(a) * rad, (r() - 0.5) * 14, z),
-        s: 0.12 + r() * r() * 0.6,
+        s: 0.1 + r() * r() * 0.42,
         rot: new THREE.Euler(r() * 3, r() * 3, r() * 3),
         shade: 0.45 + r() * 0.55,
         zMax: 16 - (zi * 450) / 3,
@@ -875,8 +897,8 @@ function Scene({ tier }: { tier: number }) {
     // Slow surface churn and a breathing corona.
     if (sunMeshRef.current) sunMeshRef.current.rotation.y = t * 0.02;
     const pulse = 0.5 + 0.5 * Math.sin(t * 0.7);
-    if (sunGlowRef.current) (sunGlowRef.current.material as THREE.SpriteMaterial).opacity = (0.38 + pulse * 0.1) * (1 - k2 * 0.55);
-    if (sunGlow2Ref.current) (sunGlow2Ref.current.material as THREE.SpriteMaterial).opacity = (0.13 + pulse * 0.05) * (1 - k2 * 0.55);
+    if (sunGlowRef.current) (sunGlowRef.current.material as THREE.SpriteMaterial).opacity = (0.5 + pulse * 0.12) * (1 - k2 * 0.55);
+    if (sunGlow2Ref.current) (sunGlow2Ref.current.material as THREE.SpriteMaterial).opacity = (0.18 + pulse * 0.06) * (1 - k2 * 0.55);
     // The hero lives at the journey start; hide it once flown well past.
     if (heroRef.current) heroRef.current.visible = cz > HERO_POS.z - 30;
     for (let i = 0; i < beltRefs.current.length; i++) {
@@ -938,11 +960,11 @@ function Scene({ tier }: { tier: number }) {
 
       {bandStars && (
         <points geometry={bandStars} raycast={() => null}>
-          <pointsMaterial size={0.2} map={tex.glow} vertexColors transparent depthWrite={false} blending={blend()} sizeAttenuation fog={false} />
+          <pointsMaterial size={0.26} map={tex.glow} vertexColors transparent depthWrite={false} blending={blend()} sizeAttenuation fog={false} />
         </points>
       )}
       <points geometry={brightStars} raycast={() => null}>
-        <pointsMaterial size={0.6} map={tex.glow} vertexColors transparent depthWrite={false} blending={blend()} sizeAttenuation fog={false} />
+        <pointsMaterial size={0.7} map={tex.glow} vertexColors transparent depthWrite={false} blending={blend()} sizeAttenuation fog={false} />
       </points>
       {tex.neb.slice(0, nebCount).map((nt, i) => (
         <sprite key={i} ref={(el) => { nebRefs.current[i] = el; }} position={[i % 2 === 0 ? -26 : 24, (i % 3) * 8 - 6, -50 - i * 110]} scale={[60, 60, 1]}>
@@ -953,14 +975,14 @@ function Scene({ tier }: { tier: number }) {
       {/* Faint galactic haze behind the band stars: depth without a skybox. */}
       {tier > 0 && [0, 1].map((i) => (
         <sprite key={`mw${i}`} position={[i ? -40 : 50, i ? -30 : 40, i ? -330 : -150]} scale={[340, 110, 1]} raycast={() => null}>
-          <spriteMaterial map={tex.neb[i]} color={tm("#b4c0d6")} transparent opacity={0.13} rotation={i ? -0.42 : 0.36} depthWrite={false} blending={blend()} fog={false} />
+          <spriteMaterial map={tex.neb[i]} color={tm("#b4c0d6")} transparent opacity={0.17} rotation={i ? -0.42 : 0.36} depthWrite={false} blending={blend()} fog={false} />
         </sprite>
       ))}
 
       {beltChunks.map((chunk, ci) => (
         <group key={ci}>
           <instancedMesh ref={(el) => { beltRefs.current[ci * 2] = el; }} args={[tex.rock, undefined, Math.ceil(chunk.length / 2)]}>
-            <meshBasicMaterial color={tm("#aab6cc")} vertexColors />
+            <meshBasicMaterial map={tex.rockTex} color={tm("#aab6cc")} vertexColors />
           </instancedMesh>
           <instancedMesh ref={(el) => { beltRefs.current[ci * 2 + 1] = el; }} args={[tex.rock2, undefined, Math.floor(chunk.length / 2)]}>
             <meshBasicMaterial color={tm("#aab6cc")} vertexColors />
@@ -990,7 +1012,7 @@ function Scene({ tier }: { tier: number }) {
             </mesh>
             {b.clouds && (
               <mesh ref={(el) => { cloudRefs.current[i] = el; }} scale={1.014} rotation={[0, 0, b.tilt]}>
-                <sphereGeometry args={[1, 40, 26]} />
+                <sphereGeometry args={[1, 32, 20]} />
                 <meshStandardMaterial map={tex.cloud} transparent opacity={0.95} roughness={1} metalness={0} depthWrite={false} />
               </mesh>
             )}
@@ -1022,11 +1044,11 @@ function Scene({ tier }: { tier: number }) {
                     uv.setXY(k, (d - rin) / (rout - rin), 0.5);
                   }
                 }} />
-                <meshBasicMaterial map={tex.ring} color={tm(b.ringTint ?? "#d9b8ff")} transparent opacity={b.ringOpacity ?? 1} side={THREE.DoubleSide} depthWrite={false} />
+                <meshBasicMaterial map={tex.ring} color={new THREE.Color(tm(b.ringTint ?? "#d9b8ff")).multiplyScalar(1.15)} transparent opacity={b.ringOpacity ?? 1} side={THREE.DoubleSide} depthWrite={false} />
               </mesh>
             )}
           </group>
-          {b.ringStones != null && !ovMode && <RingStones tex={tex.rock} count={b.ringStones} radius={b.r * 2.1} tilt={b.tilt} />}
+          {b.ringStones != null && !ovMode && <RingStones tex={tex.rock} grain={tex.rockTex} count={b.ringStones} radius={b.r * 2.1} tilt={b.tilt} />}
           {/* The section title sits ON the planet, not in empty space. */}
           {b.stop != null && SECTION[b.stop] && !ovMode && (
             <Label kick={`// 0${b.stop} · ${b.name}${active?.stop === b.stop && crash.shownStop !== b.stop ? " · tap to open" : ""}`} title={SECTION[b.stop]} position={[0, b.r + 1.2, 0]} scale={0.55 + b.r * 0.2} />
@@ -1052,7 +1074,7 @@ function Scene({ tier }: { tier: number }) {
                 return (
                   <group key={m} position={[Math.cos(a) * orb, Math.sin(a * 2.3) * 0.5, Math.sin(a) * orb]}>
                     <mesh geometry={tex.rock} scale={ms}>
-                      <meshBasicMaterial color={new THREE.Color(tm("#c9a2ff")).multiplyScalar(0.38)} vertexColors />
+                      <meshBasicMaterial map={tex.rockTex} color={new THREE.Color(tm("#c9a2ff")).multiplyScalar(0.5)} vertexColors />
                     </mesh>
                     {title && <Label kick="" title={title} position={[0, ms + 1.1, 0]} scale={0.34} />}
 
@@ -1141,9 +1163,9 @@ function Scene({ tier }: { tier: number }) {
           <spriteMaterial map={tex.glow} color={tm("#ffc27a")} transparent opacity={0.42} blending={blend()} depthWrite={false} />
         </sprite>
         <mesh ref={sunMeshRef}>
-          <sphereGeometry args={[SUN_R, tier === 0 ? 40 : 64, tier === 0 ? 26 : 44]} />
+          <sphereGeometry args={[SUN_R, tier === 0 ? 32 : 48, tier === 0 ? 22 : 32]} />
           {maps.Sun ? (
-            <meshBasicMaterial map={maps.Sun} color={new THREE.Color(1.16, 1.04, 0.86)} toneMapped={false} />
+            <meshBasicMaterial map={maps.Sun} color={new THREE.Color(1.34, 1.18, 0.94)} toneMapped={false} />
           ) : (
             <meshBasicMaterial color={new THREE.Color(tm("#ff8f3c")).multiplyScalar(0.85)} toneMapped={false} />
           )}
@@ -1348,7 +1370,7 @@ function placardSpot(r: number, stop: number, worldX = 0): [number, number, numb
 }
 
 /** Saturn's ring of project stones: one instanced mesh. */
-function RingStones({ tex, count, radius, tilt }: { tex: THREE.BufferGeometry; count: number; radius: number; tilt: number }) {
+function RingStones({ tex, grain, count, radius, tilt }: { tex: THREE.BufferGeometry; grain: THREE.Texture; count: number; radius: number; tilt: number }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const stones = useMemo(() => {
     const r = rng(5);
@@ -1376,7 +1398,7 @@ function RingStones({ tex, count, radius, tilt }: { tex: THREE.BufferGeometry; c
   }, [stones]);
   return (
     <instancedMesh ref={ref} args={[tex, undefined, stones.length]} rotation={[tilt * 0.6, 0, tilt * 0.4]}>
-      <meshBasicMaterial color="#a49cae" vertexColors />
+      <meshBasicMaterial map={grain} color="#a49cae" vertexColors />
     </instancedMesh>
   );
 }
