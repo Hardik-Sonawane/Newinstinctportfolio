@@ -792,7 +792,9 @@ body {
 body { font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.005em; }
 
 /* The corner-tick frame the 3D placards use, reusable on DOM panels. */
-.tick-frame { position: relative; }
+/* No position here: the frame only draws inside a positioned panel, and a
+   plain `position: relative` would override Tailwind's `absolute` on the menu. */
+.tick-frame { position: static; }
 .tick-frame::before {
   content: ""; position: absolute; inset: 7px; pointer-events: none; border-radius: 10px;
   --tick: color-mix(in oklab, var(--t-a1) 70%, transparent);
