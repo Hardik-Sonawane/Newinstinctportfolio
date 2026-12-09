@@ -81,29 +81,26 @@ export default function FlightStage() {
         >
           <h1 className="sr-only">Hardik Sonawane</h1>
           <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-4">
-            <a
-              href="#projects"
-              className="rounded-full bg-cyan-400 px-7 py-3 text-sm font-semibold text-[color:var(--t-on)] shadow-[0_0_25px_rgb(var(--t-a1-rgb)/0.5)] transition hover:scale-105 hover:bg-cyan-300"
-            >
+            <a href="#projects" className="hero-btn hero-btn--primary">
               Explore projects
+              <span aria-hidden="true" className="hero-btn-arrow">→</span>
             </a>
-            <a
-              href="#contact"
-              className="rounded-full border border-violet-400/60 bg-white/5 px-7 py-3 text-sm font-semibold text-violet-200 backdrop-blur transition hover:scale-105 hover:border-violet-300 hover:bg-violet-500/20"
-            >
+            <a href="#contact" className="hero-btn hero-btn--ghost">
               Contact me
             </a>
             <a
               href="/2-Hardik_Sonawane_Resume.pdf"
               download="Hardik_Sonawane_Resume.pdf"
-              className="rounded-full border border-cyan-300/60 bg-cyan-400/10 px-7 py-3 text-sm font-semibold text-cyan-200 backdrop-blur transition hover:scale-105 hover:bg-cyan-400/25"
+              className="hero-btn hero-btn--quiet"
             >
-              ↓ Download resume
+              <span aria-hidden="true" className="hero-btn-arrow">↓</span>
+              Download resume
             </a>
           </div>
-          <div className="mt-8 flex flex-col items-center gap-2 text-cyan-300/70 [@media(max-height:680px)]:hidden">
-            <span className="font-mono text-[11px] uppercase tracking-[0.35em]">Scroll to dive in</span>
-            <span className="h-10 w-px animate-pulse bg-gradient-to-b from-cyan-300 to-transparent" />
+          <div className="scroll-hint mt-9 flex flex-col items-center gap-2.5 [@media(max-height:680px)]:hidden">
+            <span className="font-mono text-[10px] uppercase tracking-[0.4em]">Scroll to dive in</span>
+            <span className="h-12 w-px animate-pulse scroll-hint-line" />
+            <span className="font-mono text-[9px] uppercase tracking-[0.3em] scroll-hint-count">01 / 07</span>
           </div>
         </div>
       )}
@@ -112,10 +109,10 @@ export default function FlightStage() {
         href="/CREDITS.md"
         target="_blank"
         rel="noreferrer"
-        className="fixed bottom-3 right-3 z-30 font-mono"
-        style={{ fontSize: 9, letterSpacing: "0.12em", color: "var(--t-mute)", opacity: 0.6 }}
+        className="credits-line fixed bottom-3 right-3 z-30 font-mono uppercase"
+        style={{ fontSize: 9, letterSpacing: "0.16em" }}
       >
-        planet textures: solarsystemscope (CC BY 4.0)
+        planet textures · solarsystemscope · CC BY 4.0
       </a>
       {coarse && (
         <button
@@ -140,13 +137,14 @@ export default function FlightStage() {
             setGyro(true);
           }}
           aria-pressed={gyro}
-          className="fixed left-3 z-30 rounded-full border px-3 py-2 font-mono text-[10px] tracking-widest"
+          className="motion-look fixed left-3 z-30 rounded-full border px-3 py-2 font-mono text-[10px] uppercase tracking-[0.18em]"
           style={{
             bottom: 56,
-            borderColor: "color-mix(in oklab, var(--t-mute) 40%, transparent)",
-            color: gyro ? "var(--t-a1)" : "var(--t-mute)",
-            background: "color-mix(in oklab, var(--t-bg) 55%, transparent)",
-            backdropFilter: "blur(6px)",
+            borderColor: gyro ? "var(--t-a1)" : "color-mix(in oklab, var(--t-mute) 38%, transparent)",
+            color: gyro ? "var(--t-a1)" : "color-mix(in oklab, var(--t-mute) 85%, transparent)",
+            background: "color-mix(in oklab, var(--t-bg) 60%, transparent)",
+            boxShadow: gyro ? "0 0 18px -6px rgb(var(--t-a1-rgb)/0.8)" : "none",
+            backdropFilter: "blur(8px)",
           }}
         >
           {gyro ? "MOTION LOOK ON" : "MOTION LOOK"}
