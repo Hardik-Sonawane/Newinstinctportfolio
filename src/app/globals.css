@@ -786,3 +786,136 @@ body {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+
+/* ===== 2D interface polish: one instrument language across DOM and world ===== */
+/* Geist for the interface (the font is already loaded); mono stays for labels. */
+body { font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.005em; }
+
+/* The corner-tick frame the 3D placards use, reusable on DOM panels. */
+.tick-frame { position: relative; }
+.tick-frame::before {
+  content: ""; position: absolute; inset: 7px; pointer-events: none; border-radius: 10px;
+  --tick: color-mix(in oklab, var(--t-a1) 70%, transparent);
+  background:
+    linear-gradient(var(--tick), var(--tick)) left top / 15px 1.5px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) left top / 1.5px 15px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) right top / 15px 1.5px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) right top / 1.5px 15px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) left bottom / 15px 1.5px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) left bottom / 1.5px 15px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) right bottom / 15px 1.5px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) right bottom / 1.5px 15px no-repeat;
+  opacity: 0.75;
+}
+
+/* --- Header --- */
+.nav-shell {
+  background: color-mix(in oklab, var(--t-bg) 74%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--t-mute) 15%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
+  backdrop-filter: blur(16px) saturate(130%);
+}
+.nav-wordmark { color: color-mix(in oklab, var(--t-text) 88%, transparent); }
+.nav-role { color: color-mix(in oklab, var(--t-mute) 80%, transparent); }
+.nav-link {
+  position: relative;
+  color: color-mix(in oklab, var(--t-text) 60%, transparent);
+  transition: color 200ms ease;
+}
+.nav-link:hover, .nav-link:focus-visible { color: var(--t-text); }
+.nav-link::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 1px;
+  background: linear-gradient(90deg, var(--t-a1), var(--t-a4));
+  transform: scaleX(0); transform-origin: left center;
+  transition: transform 260ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.nav-link:hover::after, .nav-link:focus-visible::after { transform: scaleX(1); }
+.nav-idx { color: color-mix(in oklab, var(--t-mute) 62%, transparent); }
+.nav-progress {
+  background: linear-gradient(90deg, var(--t-a1), var(--t-a4));
+  box-shadow: 0 0 10px rgb(var(--t-a1-rgb) / 0.55);
+  transition: transform 120ms linear;
+}
+
+/* --- Hero buttons: one family, three weights --- */
+.hero-btn {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  border-radius: 999px; padding: 0.85rem 1.6rem;
+  font-size: 0.875rem; font-weight: 600; line-height: 1;
+  border: 1px solid transparent; cursor: pointer;
+  transition: transform 220ms cubic-bezier(0.2, 0.9, 0.25, 1), background 220ms ease,
+    border-color 220ms ease, box-shadow 220ms ease, color 220ms ease;
+}
+.hero-btn:hover { transform: translateY(-2px); }
+.hero-btn:active { transform: translateY(0); }
+.hero-btn-arrow { font-size: 0.9em; opacity: 0.85; transition: transform 220ms ease; }
+.hero-btn:hover .hero-btn-arrow { transform: translateX(2px); }
+.hero-btn--primary {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--t-a1) 88%, white), var(--t-a1));
+  color: var(--t-on);
+  box-shadow: 0 12px 34px -12px rgb(var(--t-a1-rgb) / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.32);
+}
+.hero-btn--primary:hover {
+  box-shadow: 0 18px 44px -14px rgb(var(--t-a1-rgb) / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.45);
+}
+.hero-btn--ghost {
+  color: var(--t-text);
+  border-color: color-mix(in oklab, var(--t-mute) 45%, transparent);
+  background: color-mix(in oklab, var(--t-bg) 42%, transparent);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.hero-btn--ghost:hover {
+  border-color: var(--t-a1);
+  background: color-mix(in oklab, var(--t-a1) 16%, transparent);
+}
+.hero-btn--quiet {
+  color: color-mix(in oklab, var(--t-text) 78%, transparent);
+  border-color: color-mix(in oklab, var(--t-mute) 24%, transparent);
+  background: color-mix(in oklab, var(--t-bg) 32%, transparent);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.hero-btn--quiet:hover {
+  color: var(--t-text);
+  border-color: color-mix(in oklab, var(--t-mute) 55%, transparent);
+}
+
+/* --- Hero scroll hint --- */
+.scroll-hint { color: color-mix(in oklab, var(--t-mute) 85%, transparent); }
+.scroll-hint-line { background: linear-gradient(180deg, var(--t-a1), transparent); }
+.scroll-hint-count { color: color-mix(in oklab, var(--t-mute) 55%, transparent); }
+
+/* --- Credits + HUD + motion button --- */
+.credits-line {
+  color: color-mix(in oklab, var(--t-mute) 70%, transparent);
+  transition: color 200ms ease;
+}
+.credits-line:hover { color: var(--t-text); }
+.hud-chip {
+  border-color: color-mix(in oklab, var(--t-mute) 22%, transparent);
+  background: color-mix(in oklab, var(--t-bg) 74%, transparent);
+  color: var(--t-a1);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+
+/* --- Theme menu --- */
+.theme-menu {
+  background: linear-gradient(180deg,
+    color-mix(in oklab, var(--t-bg2) 97%, transparent),
+    color-mix(in oklab, var(--t-bg) 98%, transparent));
+  border-color: color-mix(in oklab, var(--t-a1) 30%, transparent);
+  box-shadow: 0 28px 70px rgb(0 0 0 / 0.5), 0 0 46px rgb(var(--t-a1-rgb) / 0.18);
+}
+.theme-kicker { color: color-mix(in oklab, var(--t-mute) 88%, transparent); }
+.theme-rule { background: color-mix(in oklab, var(--t-mute) 22%, transparent); }
+.theme-card {
+  border-color: color-mix(in oklab, var(--t-mute) 18%, transparent);
+  background: color-mix(in oklab, var(--t-text) 4%, transparent);
+}
+.theme-card:hover { border-color: color-mix(in oklab, var(--t-a1) 60%, transparent); }
+.theme-card[data-on="true"] {
+  border-color: var(--t-a1);
+  background: color-mix(in oklab, var(--t-a1) 15%, transparent);
+  box-shadow: inset 0 0 0 1px rgb(var(--t-a1-rgb) / 0.3), 0 10px 24px -14px rgb(var(--t-a1-rgb) / 0.8);
+}
+.theme-name { color: var(--t-text); }
+.theme-check { color: var(--t-a1); }
