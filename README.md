@@ -8,3 +8,6 @@ The Neural Verse: a 3D portfolio built with Next.js, TypeScript, Tailwind CSS an
 npm install
 npm run dev
 ```
+
+
+_Last updated: December 10, 2026._
